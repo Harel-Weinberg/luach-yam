@@ -157,6 +157,8 @@ main.busy{opacity:.55}
 .hours th{font-weight:500;color:var(--ink-2);font-size:11px;text-align:start;padding:6px 2px;border-bottom:1px solid var(--line);white-space:nowrap}
 .hours td{padding:7px 2px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tablenote{font-size:12px;color:var(--ink-2);margin-top:8px}
+/* small phones: give the nine-column hourly table the room it needs */
+@media (max-width:380px){.wrap{padding-inline:12px}.day-body{padding-inline:4px}.hours{font-size:12px}.hours th{font-size:10.5px}}
 .daycharts{padding:0 4px 8px}
 .dayread{min-height:22px;margin:2px 0 0}
 .hours tr:last-child td{border-bottom:0}
