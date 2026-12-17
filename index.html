@@ -295,7 +295,7 @@ main.busy{opacity:.6}
 .hours td.t{background:color-mix(in srgb,var(--sport) var(--m,0%),transparent)}
 .tablenote{font-size:12px;color:var(--ink-2);margin-top:8px}
 /* small phones: give the nine-column hourly table the room it needs */
-@media (max-width:380px){.wrap{padding-inline:12px}.day-body{padding-inline:4px}.hours{font-size:12px}.hours th{font-size:10.5px}
+@media (max-width:380px){.wrap{padding-inline:12px}.day-body{padding-inline:4px}.hours{font-size:12px}.hours th{font-size:10.5px}.hours th,.hours td{padding-inline:1px}
   .brand h1{font-size:48px}.hn .v{font-size:30px}.ring{width:92px;height:92px}.ring b{font-size:44px}.verdict-word{font-size:40px}.compass{width:120px;height:120px}}
 .daycharts{padding:0 4px 8px}
 .dayread{min-height:22px;margin:2px 0 0}
@@ -1281,7 +1281,7 @@ function renderMeta(){
   const d = cur.data;
   const p = ilParts(new Date(d.t));
   const waveDays = cur.days.filter(x => x.wave).length;
-  $('#updated').textContent = d.demo ? 'מצב הדגמה, ללא נתוני אמת' : 'עודכן ב-' + p.hour + ':' + p.minute + ' · נתוני ' + cur.beach.name;
+  $('#updated').textContent = d.demo ? 'מצב הדגמה, ללא נתוני אמת' : 'עודכן ב-' + p.hour + ':' + p.minute;
   $('#horizon').textContent = d.demo ? '' :
     'טווח התחזית כרגע: רוח ל-' + cur.days.length + ' ימים, ' + (waveDays ? 'גלים ל-' + waveDays + ' ימים.' : 'ואין נתוני גלים לנקודה הזו.') +
     ' הרוח לפי מודל ' + (MODEL_NAMES[d.windModel] || MODEL_NAMES.best_match) + (d.waveModel ? ', והגלים לפי מודל ' + MODEL_NAMES[d.waveModel] : '') + '.';
