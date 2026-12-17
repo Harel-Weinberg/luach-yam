@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לוח ים</title>
+<meta name="description" content="תחזית רוח, גלים, מצב ים וטמפרטורה ל-16 יום לחופים בישראל.">
+<meta name="theme-color" content="#eaf0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1218" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one column up to 720px. Summary of "now" first, then two stacked charts
+     that share one time axis, then a day-by-day list that is the charts' table twin. */
+  color-scheme: light;
+  --page:#eaf0f3; --surface:#ffffff; --surface-2:#f2f6f8;
+  --ink:#0f2230; --ink-2:#55687a; --line:#dde5ea; --axis:#b9c6cf;
+  --accent:#0b4f6c; --on-accent:#ffffff;
+  --wave:#257de0; --wind:#f47230;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --font-display:"Karantina","IBM Plex Sans Hebrew",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Hebrew","Heebo",system-ui,-apple-system,"Segoe UI","Arial Hebrew",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --page:#0b1218; --surface:#141d25; --surface-2:#1b2732;
+    --ink:#e8eef2; --ink-2:#93a4b2; --line:#26323d; --axis:#3b4a57;
+    --accent:#7cc4e0; --on-accent:#06202b;
+    --wave:#338ced; --wind:#e76624;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0b1218; --surface:#141d25; --surface-2:#1b2732;
+  --ink:#e8eef2; --ink-2:#93a4b2; --line:#26323d; --axis:#3b4a57;
+  --accent:#7cc4e0; --on-accent:#06202b;
+  --wave:#338ced; --wind:#e76624;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 var(--font-body)}
+h1,h2,h3,p{margin:0}
+h2{font-size:18px;font-weight:600;text-wrap:balance}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 44px;display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--ink-2)}
+.num{unicode-bidi:isolate}
+[hidden]{display:none!important}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{font:700 46px/.9 var(--font-display);letter-spacing:.5px}
+.brand p{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+.top-actions{display:flex;gap:8px}
+.btn{font:600 14px var(--font-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:42px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn[disabled]{opacity:.55;cursor:default}
+
+/* banner */
+.banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--warn);background:var(--surface-2);background:color-mix(in srgb,var(--warn) 16%,var(--surface));border-radius:12px;padding:10px 12px;font-size:13.5px}
+.banner svg{flex:none;width:18px;height:18px;margin-top:2px}
+.banner strong{font-weight:700}
+
+/* beach chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.chip{flex:none;font:500 14px var(--font-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+main{display:flex;flex-direction:column;gap:14px;transition:opacity .2s}
+main.busy{opacity:.55}
+
+/* now */
+.now-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.now-head p{font-size:13px}
+.pill{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:620px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .k{font-size:12px;font-weight:500;color:var(--ink-2)}
+.tile .v{font-size:30px;font-weight:600;line-height:1.15}
+.tile .v small{font-size:14px;font-weight:500;color:var(--ink-2);margin-inline-start:5px}
+.tile .s{font-size:12.5px;color:var(--ink-2)}
+.arr{width:12px;height:12px;vertical-align:-1px;display:inline-block}
+
+/* trend charts */
+.trend-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.readout{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0 4px;min-height:40px;align-content:flex-start}
+.readout .when{flex-basis:100%;color:var(--ink-2);font-size:12.5px}
+.readout .item{display:inline-flex;align-items:center;gap:6px}
+.readout .item b{font-weight:600}
+.key{display:inline-block;width:14px;height:0;border-top:2px solid;border-radius:2px;flex:none}
+.key.wave{border-color:var(--wave)} .key.wind{border-color:var(--wind)}
+.key.band{height:9px;border:0;background:var(--wind);opacity:.22;border-radius:2px}
+.key.veil{height:9px;border:1px solid var(--axis);background:var(--surface-2);border-radius:2px}
+.chart-title{font-size:12.5px;font-weight:500;color:var(--ink-2);margin-top:8px}
+.chart{direction:ltr;touch-action:pan-y;border-radius:6px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--font-body);fill:var(--ink-2);font-size:10.5px;font-variant-numeric:tabular-nums}
+.chart .peak{fill:var(--ink);font-size:11px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-2);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* day list */
+.days-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:4px 2px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.segbtn{font:500 13px var(--font-body);border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:38px;cursor:pointer}
+.segbtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.segbtn:focus-visible{outline-offset:-3px}
+.hint{font-size:12.5px;padding:0 2px;margin-top:-8px}
+.cellchip{display:inline-block;padding:1px 5px;border-radius:6px}
+.cellchip.away{color:var(--ink-2)}
+.days{display:flex;flex-direction:column;gap:8px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.day.far{background:var(--surface-2)}
+.day.past .day-metrics{opacity:.55}
+.day-head{display:block;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:start;padding:12px 14px;cursor:pointer}
+.day-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.day-name{font-weight:600;font-size:15.5px;display:inline-flex;align-items:center;gap:8px}
+.day-name .chev{width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s;flex:none;margin-top:-3px}
+.day-head[aria-expanded="true"] .chev{transform:rotate(-135deg);margin-top:3px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:500;background:var(--surface)}
+.tag svg{width:11px;height:11px;color:var(--good)}
+.tag.trend{color:var(--ink-2);border-style:dashed;background:transparent}
+.day-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{min-width:0;display:flex;flex-direction:column;gap:1px}
+.metric .k{font-size:11.5px;color:var(--ink-2)}
+.metric .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.metric .v small{font-size:12px;font-weight:500;color:var(--ink-2);margin-inline-start:3px}
+.metric .s{font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:0 8px}
+.nb{white-space:nowrap}
+.day-body{border-top:1px solid var(--line);padding:10px 8px 12px}
+.sunline{font-size:12.5px;color:var(--ink-2);margin-bottom:6px;display:flex;gap:4px 14px;flex-wrap:wrap}
+.scroll-x{overflow-x:auto}
+.hours{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.hours th{font-weight:500;color:var(--ink-2);font-size:11px;text-align:start;padding:6px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
+.hours td{padding:7px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tablenote{font-size:12px;color:var(--ink-2);margin-top:8px}
+.hours tr:last-child td{border-bottom:0}
+.hours tr.night td{color:var(--ink-2)}
+.hours tr.nowrow td{font-weight:600}
+
+/* error */
+.error{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.error .row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* footer */
+footer{font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:8px;padding:6px 2px 0}
+footer a{color:var(--accent)}
+footer ul{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:2px}
+
+/* picker */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(420px,calc(100vw - 32px));max-height:min(84vh,680px)}
+dialog::backdrop{background:rgba(5,15,22,.55)}
+.picker{display:flex;flex-direction:column;max-height:inherit}
+.picker header{padding:14px 16px 8px}
+.picker header p{font-size:13px;margin-top:2px}
+.picker .list{overflow-y:auto;padding:0 16px 8px;flex:1}
+.picker h3{font-size:12px;font-weight:600;color:var(--ink-2);margin:12px 0 2px}
+.picker label{display:flex;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid var(--line);cursor:pointer}
+.picker input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.picker .actions{display:flex;gap:8px;justify-content:flex-start;padding:12px 16px;border-top:1px solid var(--line)}
+.picker .msg{font-size:12.5px;color:var(--crit);padding:0 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1>לוח ים</h1>
+      <p id="updated">טוען תחזית…</p>
+    </div>
+    <div class="top-actions">
+      <button id="btn-refresh" class="btn" type="button">רענון</button>
+      <button id="btn-beaches" class="btn primary" type="button">בחירת חופים</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 1.5 17h17z" fill="var(--warn)"/><path d="M10 7.5v4.5M10 14.2v.3" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <div id="banner-text"></div>
+  </div>
+
+  <nav id="chips" class="chips" aria-label="החופים שלי"></nav>
+
+  <section id="error" class="card error" hidden>
+    <h2>לא הצלחתי למשוך את התחזית</h2>
+    <p id="error-text" class="muted">בדוק את החיבור לרשת ונסה שוב.</p>
+    <div class="row">
+      <button id="btn-retry" class="btn primary" type="button">נסה שוב</button>
+      <button id="btn-demo" class="btn" type="button">הצג נתוני הדגמה</button>
+    </div>
+  </section>
+
+  <main id="main" hidden>
+    <section id="now" class="card" aria-live="polite"></section>
+
+    <section class="card" id="trend">
+      <div class="trend-head">
+        <h2 id="trend-title">הימים הקרובים</h2>
+      </div>
+      <div id="readout" class="readout"></div>
+      <p class="chart-title">גובה גל (ס״מ)</p>
+      <div id="chart-wave" class="chart" tabindex="0" role="img" aria-label="גרף גובה גל לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
+      <p class="chart-title">רוח (קשר)</p>
+      <div id="chart-wind" class="chart" tabindex="0" role="img" aria-label="גרף רוח ומשבים לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
+      <div class="legend">
+        <span><i class="key wind"></i>רוח ממוצעת</span>
+        <span><i class="key band"></i>עד המשבים</span>
+        <span><i class="key veil"></i>מיום 8: מגמה בלבד</span>
+      </div>
+    </section>
+
+    <div class="days-head">
+      <h2>יום אחר יום, שעה אחר שעה</h2>
+      <div class="seg" role="group" aria-label="צפיפות השעות בפירוט">
+        <button type="button" class="segbtn" id="step-1" aria-pressed="true">כל שעה</button>
+        <button type="button" class="segbtn" id="step-3" aria-pressed="false">כל 3 שעות</button>
+      </div>
+    </div>
+    <p class="muted hint">נגיעה ביום פותחת או סוגרת את התחזית השעתית שלו.</p>
+    <section id="days" class="days"></section>
+  </main>
+
+  <footer>
+    <p id="horizon"></p>
+    <p>מה מוצג: גובה הגל בים הפתוח מול החוף (לא גובה הגל הנשבר על החוף), בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
+    <p>התגיות הירוקות הן כלל אצבע, כשיש לפחות 3 שעות אור מתאימות:</p>
+    <ul>
+      <li>גלים: גל <span class="num" dir="ltr">50–250</span> ס״מ שנע לכיוון החוף, פריוד 6 שניות ומעלה, רוח חלשה או אוף-שור</li>
+      <li>סאפ: רוח עד 8 קשר (עד 5 כשהיא אוף-שור) וגל עד 40 ס״מ</li>
+      <li>קייט: רוח <span class="num" dir="ltr">14–30</span> קשר שאינה אוף-שור</li>
+      <li>גלישת רוח: רוח <span class="num" dir="ltr">13–35</span> קשר שאינה אוף-שור</li>
+    </ul>
+    <p>זו תחזית מודל גולמית, ומיום 8 ואילך היא מגמה בלבד. היא לא מחליפה שיקול דעת, דגל מציל או התרעות של השירות המטאורולוגי.</p>
+    <p>נתונים: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> ‏(CC BY 4.0), על בסיס המודלים של ECMWF.</p>
+  </footer>
+</div>
+
+<dialog id="picker" aria-labelledby="picker-title">
+  <form class="picker" id="picker-form" method="dialog">
+    <header>
+      <h2 id="picker-title">החופים שלי</h2>
+      <p class="muted">סמן את החופים שיופיעו בשורה העליונה.</p>
+    </header>
+    <div class="list" id="picker-list"></div>
+    <p class="msg" id="picker-msg" hidden>צריך לבחור לפחות חוף אחד.</p>
+    <div class="actions">
+      <button class="btn primary" type="submit" id="picker-save">שמירה</button>
+      <button class="btn" type="button" id="picker-cancel">ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- configuration ---------- */
+const TZ = 'Asia/Jerusalem';
+const TTL = 60 * 60 * 1000;            // refetch after an hour
+const TREND_FROM = 7;                  // day index from which the forecast is a trend only
+// face = the compass direction the beach looks out to (used for onshore / offshore)
+const BEACHES = [
+  {id:'nahariya',  name:'נהריה',          region:'צפון',   lat:33.005, lon:35.075, face:275},
+  {id:'akko',      name:'עכו',            region:'צפון',   lat:32.905, lon:35.065, face:260},
+  {id:'batgalim',  name:'חיפה, בת גלים',  region:'צפון',   lat:32.845, lon:34.975, face:335},
+  {id:'dado',      name:'חיפה, חוף דדו',  region:'צפון',   lat:32.795, lon:34.945, face:270},
+  {id:'atlit',     name:'עתלית',          region:'צפון',   lat:32.705, lon:34.925, face:275},
+  {id:'dor',       name:'דור והבונים',    region:'צפון',   lat:32.610, lon:34.905, face:275},
+  {id:'sdotyam',   name:'שדות ים',        region:'שרון',   lat:32.490, lon:34.875, face:280},
+  {id:'olga',      name:'אולגה',          region:'שרון',   lat:32.440, lon:34.865, face:280},
+  {id:'beityanai', name:'בית ינאי',       region:'שרון',   lat:32.385, lon:34.850, face:285},
+  {id:'netanya',   name:'נתניה',          region:'שרון',   lat:32.330, lon:34.838, face:285},
+  {id:'herzliya',  name:'הרצליה',         region:'מרכז',   lat:32.165, lon:34.785, face:290},
+  {id:'hatzuk',    name:'חוף הצוק',       region:'מרכז',   lat:32.135, lon:34.775, face:290},
+  {id:'telaviv',   name:'תל אביב',        region:'מרכז',   lat:32.090, lon:34.755, face:290},
+  {id:'batyam',    name:'בת ים',          region:'מרכז',   lat:32.020, lon:34.725, face:290},
+  {id:'palmachim', name:'פלמחים',         region:'מרכז',   lat:31.930, lon:34.685, face:295},
+  {id:'ashdod',    name:'אשדוד',          region:'דרום',   lat:31.810, lon:34.628, face:300},
+  {id:'ashkelon',  name:'אשקלון',         region:'דרום',   lat:31.680, lon:34.540, face:305},
+  {id:'zikim',     name:'זיקים',          region:'דרום',   lat:31.610, lon:34.490, face:305},
+  {id:'eilat',     name:'אילת',           region:'ים סוף', lat:29.530, lon:34.960, face:190}
+];
+const DEFAULT_SEL = ['sdotyam', 'olga', 'hatzuk', 'zikim'];
+
+const FC_BASE  = 'https://api.open-meteo.com/v1/forecast';
+const MAR_BASE = 'https://marine-api.open-meteo.com/v1/marine';
+const FC_HOURLY  = 'temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,cloud_cover';
+const MAR_HOURLY = 'wave_height,wave_direction,wave_period,wind_wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature';
+// Wind comes only from ECMWF's IFS model and waves only from ECMWF's WAM wave model, which those same winds drive.
+// The lists run from the preferred 9 km model to the fallbacks; the page says at the bottom which one it used.
+const WAVE_MODELS = ['ecmwf_wam', 'ecmwf_wam025', 'best_match'];
+const MODEL_NAMES = {ecmwf_ifs:'ECMWF IFS ברזולוציה של 9 ק״מ', ecmwf_ifs025:'ECMWF IFS ברזולוציה של 25 ק״מ',
+  ecmwf_wam:'ECMWF WAM ברזולוציה של 9 ק״מ', ecmwf_wam025:'ECMWF WAM ברזולוציה של 25 ק״מ', best_match:'הבחירה האוטומטית של Open-Meteo'};
+
+const WEEK = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const WD1  = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+const C8   = ['צפון', 'צפון-מזרח', 'מזרח', 'דרום-מזרח', 'דרום', 'דרום-מערב', 'מערב', 'צפון-מערב'];
+// wind is named by where it blows from: "מערבית" is a wind from the west
+const W8   = ['צפונית', 'צפון-מזרחית', 'מזרחית', 'דרום-מזרחית', 'דרומית', 'דרום-מערבית', 'מערבית', 'צפון-מערבית'];
+const W8T  = ['צפונית', 'צפ׳-מזרחית', 'מזרחית', 'דר׳-מזרחית', 'דרומית', 'דר׳-מערבית', 'מערבית', 'צפ׳-מערבית'];   // narrow table column
+const SHORE_HE = {on:'און-שור, מהים', off:'אוף-שור, מהיבשה', side:'סייד-שור'};
+const ACTS = [['surf', 'גלים'], ['sup', 'סאפ'], ['kite', 'קייט'], ['windsurf', 'גלישת רוח']];
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)){
+    if (c == null || c === false) continue;
+    n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+const num = t => el('span', {class:'num', dir:'ltr', text:String(t)});   // keeps "0.6–1.2" from flipping in RTL
+function svgEl(tag, attrs){
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  return n;
+}
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const r0 = x => String(Math.round(x));
+const cm = x => String(Math.round(x * 10) * 10);          // metres to centimetres, rounded to tens: 0.43 -> "40"
+const range = (lo, hi, f) => f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi);
+const idx8 = d => Math.round((((d % 360) + 360) % 360) / 45) % 8;
+const byId = id => BEACHES.find(b => b.id === id);
+const LS = {
+  get(k, f){ try { const v = localStorage.getItem('luachyam.' + k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } },
+  set(k, v){ try { localStorage.setItem('luachyam.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+function arrow(fromDeg, label){
+  // points where the wind or the waves are heading
+  const s = svgEl('svg', {viewBox:'0 0 16 16', class:'arr', role:'img', 'aria-label':label});
+  s.style.transform = 'rotate(' + ((fromDeg + 180) % 360) + 'deg)';
+  s.append(svgEl('path', {d:'M8 1.5 12.5 9H9.4v5.5H6.6V9H3.5z', fill:'currentColor'}));
+  return s;
+}
+function shore(from, face){
+  const diff = Math.abs(((from - face + 540) % 360) - 180);
+  return diff <= 50 ? 'on' : diff >= 130 ? 'off' : 'side';
+}
+function seaState(h){
+  if (h == null) return null;
+  if (h < 0.25) return 'שקט מאוד';
+  if (h < 0.5)  return 'שקט';
+  if (h < 1)    return 'גלי';
+  if (h < 1.5)  return 'גלי עד רב-גלי';
+  if (h < 2.5)  return 'רב-גלי';
+  if (h < 4)    return 'גבה גלים';
+  return 'סוער';
+}
+function ilParts(date){
+  const f = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  const o = {};
+  for (const p of f.formatToParts(date)) o[p.type] = p.value;
+  return o;
+}
+function nowKey(){ const p = ilParts(new Date()); return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; }
+const weekdayOf = key => new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10))).getUTCDay();
+const dm = key => +key.slice(8, 10) + '.' + +key.slice(5, 7);
+
+/* ---------- state ---------- */
+let sel = LS.get('sel2', DEFAULT_SEL);
+if (!Array.isArray(sel)) sel = DEFAULT_SEL.slice();
+sel = sel.filter(byId);
+if (!sel.length) sel = DEFAULT_SEL.slice();
+let active = LS.get('active2', sel[0]);
+if (!sel.includes(active)) active = sel[0];
+const mem = new Map();     // beach id -> normalised forecast
+const variantMem = {};     // which request shape worked last time
+let demo = false, cur = null, crossIdx = null, charts = [];
+const openDays = new Set();            // days whose hourly table is open
+let autoOpen = true;                   // open the first useful day once per beach
+let step = LS.get('step', 1) === 3 ? 3 : 1;   // hourly rows, or every 3 hours
+let cspBlocked = false, embedded = false;
+try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+document.addEventListener('securitypolicyviolation', e => {
+  if (String(e.blockedURI || '').includes('open-meteo')) cspBlocked = true;
+});
+
+/* ---------- fetching ---------- */
+const qs = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')).join('&');
+async function getJSON(url){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, {signal: ctl.signal});
+    let j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok || !j || j.error) throw new Error((j && j.reason) || ('HTTP ' + r.status));
+    return j;
+  } finally { clearTimeout(timer); }
+}
+// Tries each request shape until one works, starting from the one that worked last time.
+async function tryVariants(base, variants, key){
+  const start = variantMem[key] != null ? variantMem[key] : LS.get(key, 0);
+  const order = variants.map((_, i) => i);
+  if (start > 0 && start < variants.length){ order.splice(order.indexOf(start), 1); order.unshift(start); }
+  let last;
+  for (const i of order){
+    try {
+      const json = await getJSON(base + '?' + qs(variants[i]));
+      variantMem[key] = i; LS.set(key, i);
+      return {json, idx: i};
+    } catch (e) {
+      last = e;
+      if (e && e.name === 'AbortError') break;     // a timeout will not get better with another shape
+    }
+  }
+  throw last || new Error('no data');
+}
+async function fetchBeach(b){
+  const fcBase  = {latitude:b.lat, longitude:b.lon, hourly:FC_HOURLY, daily:'sunrise,sunset,uv_index_max', wind_speed_unit:'kn', timezone:TZ};
+  const marBase = {latitude:b.lat, longitude:b.lon, hourly:MAR_HOURLY, timezone:TZ};
+  // Wind: the best model first, then its coarser edition, and Open-Meteo's own pick only as a last resort.
+  const fcVariants = [
+    {...fcBase, models:'ecmwf_ifs', cell_selection:'sea', forecast_days:15},
+    {...fcBase, models:'ecmwf_ifs', forecast_days:15},
+    {...fcBase, models:'ecmwf_ifs025', forecast_days:15},
+    {...fcBase, forecast_days:16}
+  ];
+  const fcModel = ['ecmwf_ifs', 'ecmwf_ifs', 'ecmwf_ifs025', 'best_match'];
+  // Waves: the same idea. best_match rides along only for the water temperature, which the wave model does not carry.
+  const marVariants = [
+    {...marBase, models:'ecmwf_wam,best_match', forecast_days:15},
+    {...marBase, models:'ecmwf_wam025,best_match', forecast_days:15},
+    {...marBase, forecast_days:16},
+    {...marBase, models:'ecmwf_wam,best_match', forecast_days:8},
+    {...marBase, models:'ecmwf_wam025,best_match', forecast_days:8},
+    {...marBase, forecast_days:8},
+    {...marBase, forecast_days:7}
+  ];
+  const fcP  = tryVariants(FC_BASE, fcVariants, 'v2.fc');
+  const marP = tryVariants(MAR_BASE, marVariants, 'v2.mar').catch(() => null);   // a beach with no wave data still gets wind
+  const [fc, mar] = await Promise.all([fcP, marP]);
+  let d = normalize(fc.json, mar && mar.json);
+  if (mar && !d.marine && marVariants[mar.idx].models){
+    // the multi-model answer had nothing readable: ask again the plain way
+    for (const i of [2, 5, 6]){
+      try {
+        const j = await getJSON(MAR_BASE + '?' + qs(marVariants[i]));
+        const d2 = normalize(fc.json, j);
+        if (d2.marine){ d = d2; variantMem['v2.mar'] = i; LS.set('v2.mar', i); }
+        break;
+      } catch (e) {}
+    }
+  }
+  d.windModel = fcModel[fc.idx];
+  d.t = Date.now();
+  return d;
+}
+function normalize(fc, mar){
+  const h = fc.hourly;
+  const hv = v => Array.isArray(h[v]) ? h[v] : [];
+  // keep whole days only, up to the last day the wind model reaches
+  let last = -1;
+  hv('wind_speed_10m').forEach((v, i) => { if (v != null) last = i; });
+  const n = last < 0 ? h.time.length : Math.min(h.time.length, Math.ceil((last + 1) / 24) * 24);
+  const cut = a => a.slice(0, n);
+  const d = {
+    time: cut(h.time),
+    wind: cut(hv('wind_speed_10m')), gust: cut(hv('wind_gusts_10m')), wdir: cut(hv('wind_direction_10m')),
+    temp: cut(hv('temperature_2m')), pop: cut(hv('precipitation_probability')), rain: cut(hv('precipitation')),
+    sun: {}, marine: false, waveModel: null
+  };
+  if (fc.daily && fc.daily.time) fc.daily.time.forEach((day, i) => {
+    d.sun[day] = {
+      rise: (fc.daily.sunrise || [])[i] || null,
+      set:  (fc.daily.sunset || [])[i] || null,
+      uv:   (fc.daily.uv_index_max || [])[i]
+    };
+  });
+  const names = {wave:'wave_height', wper:'wave_period', wavedir:'wave_direction', swell:'swell_wave_height', sper:'swell_wave_period', sdir:'swell_wave_direction', wwave:'wind_wave_height', sst:'sea_surface_temperature'};
+  for (const k of Object.keys(names)) d[k] = new Array(n).fill(null);
+  if (mar && mar.hourly && Array.isArray(mar.hourly.time)){
+    const mh = mar.hourly, mt = mh.time, pos = new Map(d.time.map((t, i) => [t, i]));
+    const has = a => Array.isArray(a) && a.some(x => x != null);
+    // Waves come from ONE model: the first on the list that has data for this point.
+    // A one-model answer uses plain names; a several-model answer uses name_model.
+    let lead = null;
+    if (has(mh.wave_height)) lead = '';
+    else lead = WAVE_MODELS.find(m => has(mh['wave_height_' + m])) || null;
+    if (lead != null){
+      for (const [k, v] of Object.entries(names)){
+        if (k === 'sst') continue;
+        const a = lead === '' ? mh[v] : mh[v + '_' + lead];
+        if (!Array.isArray(a)) continue;
+        mt.forEach((t, i) => { const j = pos.get(t); if (j != null && a[i] != null) d[k][j] = a[i]; });
+      }
+      d.waveModel = lead === '' ? 'best_match' : lead;
+    }
+    // water temperature: from whichever source carries it
+    const sstSrc = [mh.sea_surface_temperature].concat(Object.keys(mh).filter(k => k.startsWith('sea_surface_temperature_')).map(k => mh[k])).filter(has);
+    if (sstSrc.length) mt.forEach((t, i) => {
+      const j = pos.get(t);
+      if (j == null) return;
+      for (const a of sstSrc) if (a[i] != null){ d.sst[j] = a[i]; break; }
+    });
+    d.marine = d.wave.some(x => x != null);
+  }
+  return d;
+}
+
+/* ---------- demo data (clearly labelled on screen) ---------- */
+function demoData(b){
+  const p = ilParts(new Date());
+  const start = Date.UTC(+p.year, +p.month - 1, +p.day);
+  const d = {time:[], demo:true, t:Date.now(), sun:{}, marine:true};
+  for (const k of ['wind', 'gust', 'wdir', 'temp', 'pop', 'rain', 'wave', 'wper', 'wavedir', 'swell', 'sper', 'sdir', 'wwave', 'sst']) d[k] = [];
+  let seed = 7;
+  for (const c of b.id) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const bumps = [{c:2.4 + rnd(), a:1.4 + rnd() * .6, w:.7}, {c:8.5 + rnd() * 2, a:.8 + rnd() * .7, w:.9}, {c:13 + rnd(), a:.5 + rnd() * .5, w:.6}];
+  for (let i = 0; i < 16 * 24; i++){
+    const day = i / 24, hr = i % 24;
+    const iso = new Date(start + i * 3600e3).toISOString();
+    d.time.push(iso.slice(0, 13) + ':00');
+    const storm = bumps.reduce((s, q) => s + q.a * Math.exp(-((day - q.c) ** 2) / (2 * q.w * q.w)), 0);
+    const breeze = Math.max(0, Math.sin((hr - 8) / 12 * Math.PI)) * 8;
+    const wind = 4 + breeze + storm * 9 + rnd() * 1.5;
+    const hs = Math.max(.15, .35 + storm * 1.1 + breeze * .02 + rnd() * .05);
+    d.wind.push(Math.round(wind * 10) / 10);
+    d.gust.push(Math.round(wind * (1.3 + storm * .08) * 10) / 10);
+    d.wdir.push(Math.round((storm > .5 ? 240 : (hr > 9 && hr < 20 ? 315 : 90)) + rnd() * 20));
+    d.temp.push(Math.round((16 + 4 * Math.sin((hr - 9) / 24 * 2 * Math.PI) - storm * 2) * 10) / 10);
+    d.pop.push(Math.min(95, Math.round(storm * 55)));
+    d.rain.push(storm > .9 ? Math.round(storm * 8) / 10 : 0);
+    d.wave.push(Math.round(hs * 100) / 100);
+    d.wper.push(Math.round((4.5 + storm * 2.5) * 10) / 10);
+    d.wavedir.push(Math.round(280 + rnd() * 15));
+    d.swell.push(Math.round(hs * .7 * 100) / 100);
+    d.sper.push(Math.round((6 + storm * 2.5) * 10) / 10);
+    d.sdir.push(285);
+    d.wwave.push(Math.round(hs * .5 * 100) / 100);
+    d.sst.push(Math.round((20.5 - day * .05) * 10) / 10);
+    if (hr === 0){
+      const key = iso.slice(0, 10);
+      d.sun[key] = {rise: key + 'T06:35', set: key + 'T16:40', uv: 3};
+    }
+  }
+  return d;
+}
+
+/* ---------- daily summaries ---------- */
+function nowIndex(d){
+  const nk = nowKey();
+  let ni = 0;
+  for (let i = 0; i < d.time.length; i++){ if (d.time[i] <= nk) ni = i; else break; }
+  return ni;
+}
+function hourFlags(d, i, beach){
+  const w = d.wind[i], hs = d.wave[i], per = d.wper[i];
+  if (w == null) return {};
+  const rel = d.wdir[i] != null ? shore(d.wdir[i], beach.face) : 'side';
+  const away = d.wavedir[i] != null && shore(d.wavedir[i], beach.face) === 'off';   // waves heading out to sea
+  return {
+    surf: hs != null && hs >= 0.5 && hs <= 2.5 && per != null && per >= 6 && !away && (w < 12 || (rel === 'off' && w < 20)),
+    sup: w <= 8 && (rel !== 'off' || w <= 5) && (hs == null ? !d.marine : hs <= 0.4),
+    kite: w >= 14 && w <= 30 && rel !== 'off',
+    windsurf: w >= 13 && w <= 35 && rel !== 'off'
+  };
+}
+function buildDays(d, beach, ni){
+  const groups = [];
+  d.time.forEach((t, i) => {
+    const key = t.slice(0, 10);
+    if (!groups.length || groups[groups.length - 1].key !== key) groups.push({key, idx:[]});
+    groups[groups.length - 1].idx.push(i);
+  });
+  const vals = (arr, ix) => ix.map(i => arr[i]).filter(v => v != null);
+  const mm = a => a.length ? [Math.min(...a), Math.max(...a)] : null;
+  const argmax = (arr, ix) => { let b = -1; for (const i of ix) if (arr[i] != null && (b < 0 || arr[i] > arr[b])) b = i; return b; };
+  return groups.map((g, di) => {
+    const sun = d.sun[g.key] || {};
+    const riseH = sun.rise ? +sun.rise.slice(11, 13) : 6, setH = sun.set ? +sun.set.slice(11, 13) : 18;
+    let light = g.idx.filter(i => { const hr = +d.time[i].slice(11, 13); return hr >= riseH && hr <= setH; });
+    let past = false;
+    if (di === 0){
+      const left = light.filter(i => i >= ni);
+      if (left.length) light = left; else past = true;
+    }
+    if (!light.length) light = g.idx;
+    const iw = argmax(d.wave, light), iv = argmax(d.wind, light), isw = argmax(d.swell, light);
+    const count = {surf:0, sup:0, kite:0, windsurf:0};
+    if (!past) for (const i of light){ const f = hourFlags(d, i, beach); for (const k in count) if (f[k]) count[k]++; }
+    const sst = vals(d.sst, g.idx), pop = vals(d.pop, light), rain = vals(d.rain, g.idx);
+    return {
+      key: g.key, idx: g.idx, di, past, far: di >= TREND_FROM,
+      wave: mm(vals(d.wave, light)), wper: mm(vals(d.wper, light)), wavedir: iw >= 0 ? d.wavedir[iw] : null,
+      swell: isw >= 0 && d.swell[isw] >= 0.05 ? d.swell[isw] : null, sper: isw >= 0 && d.swell[isw] >= 0.05 ? d.sper[isw] : null,
+      waveAway: iw >= 0 && d.wavedir[iw] != null && shore(d.wavedir[iw], beach.face) === 'off',
+      wind: mm(vals(d.wind, light)), gust: mm(vals(d.gust, light)), wdir: iv >= 0 ? d.wdir[iv] : null,
+      temp: mm(vals(d.temp, g.idx)), sst: sst.length ? sst.reduce((a, b) => a + b, 0) / sst.length : null,
+      pop: pop.length ? Math.max(...pop) : null, rain: rain.reduce((a, b) => a + b, 0),
+      rise: sun.rise ? sun.rise.slice(11, 16) : null, set: sun.set ? sun.set.slice(11, 16) : null, uv: sun.uv,
+      acts: ACTS.filter(([k]) => count[k] >= 3).map(([, label]) => label)
+    };
+  });
+}
+
+/* ---------- rendering ---------- */
+function renderChips(){
+  const box = $('#chips');
+  box.textContent = '';
+  for (const id of sel){
+    const b = byId(id);
+    box.append(el('button', {class:'chip', type:'button', 'aria-pressed': String(id === active), text:b.name, onclick: () => choose(id)}));
+  }
+}
+function tile(label, value, unit, ...subs){
+  return el('div', {class:'tile'},
+    el('span', {class:'k', text:label}),
+    el('span', {class:'v'}, value == null ? '—' : num(value), value != null && unit ? el('small', {text:unit}) : null),
+    subs.filter(Boolean).map(s => el('span', {class:'s'}, s)));
+}
+function renderNow(){
+  const {beach, data:d, ni} = cur;
+  const box = $('#now');
+  box.textContent = '';
+  const hs = d.wave[ni], state = seaState(hs);
+  box.append(el('div', {class:'now-head'},
+    el('div', null, el('h2', {text:beach.name}), el('p', {class:'muted'}, 'עכשיו, ', num(d.time[ni].slice(11, 16)))),
+    state ? el('span', {class:'pill', text:'מצב הים: ' + state}) : null));
+  const wdir = d.wdir[ni], today = cur.days[0] || {};
+  const tiles = el('div', {class:'tiles'});
+  tiles.append(tile('רוח', d.wind[ni] != null ? r0(d.wind[ni]) : null, 'קשר',
+    wdir != null ? el('span', {class:'nb'}, arrow(wdir, 'רוח ' + W8[idx8(wdir)]), ' ' + W8[idx8(wdir)]) : null,
+    d.gust[ni] != null ? ['משבים עד ', num(r0(d.gust[ni]))] : null,
+    wdir != null ? SHORE_HE[shore(wdir, beach.face)] : null));
+  if (hs != null){
+    const wd = d.wavedir[ni];
+    const away = wd != null && shore(wd, beach.face) === 'off';
+    tiles.append(tile('גלים', cm(hs), 'ס״מ',
+      d.wper[ni] != null ? ['פריוד ', num(r0(d.wper[ni])), ' שניות'] : null,
+      wd != null ? el('span', {class:'nb'}, arrow(wd, 'מ' + C8[idx8(wd)]), ' מ' + C8[idx8(wd)]) : null,
+      away ? 'הגל מתרחק מהחוף' : (d.swell[ni] != null && d.swell[ni] >= 0.05 ? ['סוול ', num(cm(d.swell[ni])), ' ס״מ'] : null)));
+  } else {
+    tiles.append(tile('גלים', null, null, 'אין נתוני גלים לנקודה הזו'));
+  }
+  tiles.append(tile('מים', d.sst[ni] != null ? r0(d.sst[ni]) + '°' : null, null, 'טמפרטורת פני הים'));
+  tiles.append(tile('אוויר', d.temp[ni] != null ? r0(d.temp[ni]) + '°' : null, null,
+    d.pop[ni] != null ? ['סיכוי לגשם ', num(r0(d.pop[ni]) + '%')] : null,
+    today.uv != null ? ['UV מרבי היום ', num(r0(today.uv))] : null));
+  box.append(tiles);
+}
+
+function renderReadout(i){
+  const d = cur.data, box = $('#readout');
+  const isNow = i == null;
+  if (isNow) i = cur.ni;
+  box.textContent = '';
+  const key = d.time[i].slice(0, 10);
+  box.append(el('span', {class:'when'}, isNow ? 'עכשיו · ' : '', 'יום ' + WEEK[weekdayOf(key)] + ' ', num(dm(key)), ' · ', num(d.time[i].slice(11, 16))));
+  if (d.wave[i] != null) box.append(el('span', {class:'item'}, el('i', {class:'key wave'}),
+    el('b', null, num(cm(d.wave[i])), ' ס״מ'), d.wper[i] != null ? ['· פריוד ', num(r0(d.wper[i])), ' '] : null, el('span', {class:'muted', text:'גלים'})));
+  if (d.wind[i] != null) box.append(el('span', {class:'item'}, el('i', {class:'key wind'}),
+    el('b', null, num(r0(d.wind[i])), ' קשר'), d.gust[i] != null ? ['· משב ', num(r0(d.gust[i])), ' '] : null,
+    d.wdir[i] != null ? el('span', {class:'muted', text:'רוח ' + W8[idx8(d.wdir[i])]}) : el('span', {class:'muted', text:'רוח'})));
+}
+function setCross(i){
+  crossIdx = i;
+  for (const c of charts) c.cross(i);
+  renderReadout(i);
+}
+function makeChart(host, o){
+  host.textContent = '';
+  const d = cur.data, n = d.time.length;
+  const W = o.W, H = 154, L = 30, R = 10, T = 18, B = 34, pw = W - L - R, ph = H - T - B;
+  const all = o.series.concat(o.upper || []).filter(v => v != null);
+  const top = all.length ? Math.max(...all) : 0;
+  const max = Math.max(o.minMax, Math.ceil(top / o.step - 1e-9) * o.step);
+  const x = i => L + pw * i / (n - 1), y = v => T + ph * (1 - v / max);
+  const s = svgEl('svg', {viewBox:'0 0 ' + W + ' ' + H, width:W, height:H, 'aria-hidden':'true'});
+
+  // grid and y axis
+  for (const v of [0, max / 2, max]){
+    s.append(svgEl('line', {x1:L, x2:W - R, y1:y(v), y2:y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--line)', 'stroke-width':1}));
+    const t = svgEl('text', {x:L - 6, y:y(v) + 3.5, 'text-anchor':'end'});
+    t.textContent = o.fmt(v);
+    s.append(t);
+  }
+  // day ticks and labels
+  let dayNo = -1, trendX = null;
+  const starts = [];
+  for (let i = 0; i < n; i++) if (i === 0 || d.time[i].slice(0, 10) !== d.time[i - 1].slice(0, 10)) starts.push(i);
+  starts.forEach((i0, k) => {
+    dayNo++;
+    const i1 = k + 1 < starts.length ? starts[k + 1] : n - 1;
+    if (k > 0) s.append(svgEl('line', {x1:x(i0), x2:x(i0), y1:T, y2:T + ph + 4, stroke:'var(--line)', 'stroke-width':1}));
+    if (dayNo === TREND_FROM) trendX = x(i0);
+    const key = d.time[i0].slice(0, 10), cx = (x(i0) + x(i1)) / 2;
+    if (x(i1) - x(i0) < 12) return;
+    const a = svgEl('text', {x:cx, y:H - 17, 'text-anchor':'middle'});
+    a.textContent = WD1[weekdayOf(key)];
+    const b = svgEl('text', {x:cx, y:H - 4, 'text-anchor':'middle'});
+    b.textContent = String(+key.slice(8, 10));
+    s.append(a, b);
+  });
+
+  // contiguous runs of data
+  const runs = arr => { const out = []; let c = null; arr.forEach((v, i) => { if (v == null){ c = null; return; } if (!c){ c = []; out.push(c); } c.push(i); }); return out; };
+  const pts = (ix, arr) => ix.map(i => x(i).toFixed(1) + ' ' + y(arr[i]).toFixed(1)).join('L');
+  if (o.area) for (const run of runs(o.series)) if (run.length > 1)
+    s.append(svgEl('path', {d:'M' + pts(run, o.series) + 'L' + x(run[run.length - 1]).toFixed(1) + ' ' + y(0) + 'L' + x(run[0]).toFixed(1) + ' ' + y(0) + 'Z', fill:o.color, opacity:.1}));
+  if (o.upper){
+    const both = o.series.map((v, i) => v != null && o.upper[i] != null ? 1 : null);
+    for (const run of runs(both)) if (run.length > 1)
+      s.append(svgEl('path', {d:'M' + pts(run, o.upper) + 'L' + pts(run.slice().reverse(), o.series) + 'Z', fill:o.color, opacity:.2}));
+  }
+  for (const run of runs(o.series)) if (run.length > 1)
+    s.append(svgEl('path', {d:'M' + pts(run, o.series), fill:'none', stroke:o.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+
+  // veil over the trend-only days
+  if (trendX != null) s.append(svgEl('rect', {x:trendX, y:T - 4, width:W - R - trendX, height:ph + 4, fill:'var(--surface)', opacity:.5}));
+
+  // one direct label: the peak
+  let pk = -1;
+  o.series.forEach((v, i) => { if (v != null && (pk < 0 || v > o.series[pk])) pk = i; });
+  if (pk >= 0){
+    const t = svgEl('text', {class:'peak', x:Math.min(W - R - 26, Math.max(L + 26, x(pk))), y:Math.max(10, y(o.series[pk]) - 7), 'text-anchor':'middle', style:'direction:rtl'});
+    t.textContent = o.fmt(o.series[pk]) + ' ' + o.unit;
+    s.append(t);
+  }
+  // now marker
+  const ni = cur.ni;
+  if (o.series[ni] != null) s.append(svgEl('circle', {cx:x(ni), cy:y(o.series[ni]), r:4.5, fill:o.color, stroke:'var(--surface)', 'stroke-width':2}));
+
+  // crosshair
+  const hair = svgEl('line', {y1:T - 4, y2:T + ph, stroke:'var(--ink-2)', 'stroke-width':1, visibility:'hidden'});
+  const dot = svgEl('circle', {r:4.5, fill:o.color, stroke:'var(--surface)', 'stroke-width':2, visibility:'hidden'});
+  const hit = svgEl('rect', {x:L, y:0, width:pw, height:H - 6, fill:'transparent'});
+  s.append(hair, dot, hit);
+  const at = e => {
+    const r = s.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (W / r.width);
+    return Math.max(0, Math.min(n - 1, Math.round((px - L) / pw * (n - 1))));
+  };
+  hit.addEventListener('pointerdown', e => setCross(at(e)));
+  hit.addEventListener('pointermove', e => setCross(at(e)));
+  hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setCross(null); });
+  host.append(s);
+  return {
+    cross(i){
+      if (i == null){ hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); return; }
+      hair.setAttribute('x1', x(i)); hair.setAttribute('x2', x(i)); hair.setAttribute('visibility', 'visible');
+      if (o.series[i] != null){ dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(o.series[i])); dot.setAttribute('visibility', 'visible'); }
+      else dot.setAttribute('visibility', 'hidden');
+    }
+  };
+}
+function renderTrend(){
+  const d = cur.data;
+  $('#trend-title').textContent = cur.days.length + ' הימים הקרובים';
+  const W = Math.max(280, Math.floor($('#chart-wind').clientWidth || $('#trend').clientWidth - 30));
+  charts = [];
+  const waveHost = $('#chart-wave');
+  const hasWave = d.wave.some(v => v != null);
+  waveHost.hidden = !hasWave;
+  waveHost.previousElementSibling.hidden = !hasWave;
+  if (hasWave) charts.push(makeChart(waveHost, {W, series:d.wave.map(v => v == null ? null : v * 100), color:'var(--wave)', area:true, unit:'ס״מ', step:100, minMax:100, fmt:v => String(Math.round(v / 10) * 10)}));
+  charts.push(makeChart($('#chart-wind'), {W, series:d.wind, upper:d.gust, color:'var(--wind)', unit:'קשר', step:10, minMax:20, fmt:r0}));
+  crossIdx = null;
+  renderReadout(null);
+}
+function check(){
+  const s = svgEl('svg', {viewBox:'0 0 12 12', 'aria-hidden':'true'});
+  s.append(svgEl('path', {d:'M2 6.5 4.8 9.2 10 3.2', fill:'none', stroke:'currentColor', 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+  return s;
+}
+function dayBody(day){
+  const d = cur.data, beach = cur.beach;
+  const body = el('div', {class:'day-body'});
+  const sunline = el('div', {class:'sunline'});
+  if (day.rise) sunline.append(el('span', null, 'זריחה ', num(day.rise)));
+  if (day.set) sunline.append(el('span', null, 'שקיעה ', num(day.set)));
+  if (day.uv != null) sunline.append(el('span', null, 'UV מרבי ', num(r0(day.uv))));
+  if (day.temp) sunline.append(el('span', null, 'טמפרטורה ', num(range(day.temp[0], day.temp[1], r0) + '°')));
+  if (day.rain >= 0.1) sunline.append(el('span', null, 'גשם ', num(f1(day.rain)), ' מ״מ'));
+  body.append(sunline);
+  const tbl = el('table', {class:'hours'});
+  tbl.append(el('thead', null, el('tr', null,
+    ['שעה', 'רוח/משב', 'כיוון הרוח', 'גל', 'פריוד', 'גשם', 'טמפ׳'].map(t => el('th', {scope:'col', text:t})))));
+  const tb = el('tbody');
+  const riseH = day.rise ? +day.rise.slice(0, 2) : 6, setH = day.set ? +day.set.slice(0, 2) : 18;
+  // a stronger tint means stronger wind or a higher wave, so the good windows stand out in a long table
+  const tint = (name, v, full) => 'background:color-mix(in srgb,var(--' + name + ') ' + Math.round(Math.min(1, v / full) * 42) + '%,transparent)';
+  for (const i of day.idx){
+    const hr = +d.time[i].slice(11, 13);
+    if (hr % step) continue;
+    const wd = d.wdir[i], vd = d.wavedir[i];
+    const isNow = cur.ni >= i && cur.ni < i + step && day.di === 0;
+    tb.append(el('tr', {class:(hr < riseH || hr > setH ? 'night' : '') + (isNow ? ' nowrow' : '')},
+      el('td', null, num(d.time[i].slice(11, 16))),
+      el('td', null, d.wind[i] != null ? el('span', {class:'cellchip', style:tint('wind', d.wind[i], 30)}, num(r0(d.wind[i]) + (d.gust[i] != null ? '/' + r0(d.gust[i]) : ''))) : '—'),
+      el('td', null, wd != null ? [arrow(wd, 'רוח ' + W8[idx8(wd)]), ' ' + W8T[idx8(wd)]] : '—'),
+      el('td', null, d.wave[i] != null ? el('span', vd != null && shore(vd, beach.face) === 'off' ? {class:'cellchip away'} : {class:'cellchip', style:tint('wave', d.wave[i], 2.5)}, num(cm(d.wave[i])), ' ', vd != null ? arrow(vd, 'מ' + C8[idx8(vd)]) : null) : '—'),
+      el('td', null, d.wper[i] != null ? num(r0(d.wper[i])) : '—'),
+      el('td', null, d.pop[i] != null ? num(r0(d.pop[i]) + '%') : d.rain[i] != null ? (d.rain[i] >= 0.1 ? [num(f1(d.rain[i])), ' מ״מ'] : num('0')) : '—'),
+      el('td', null, d.temp[i] != null ? num(r0(d.temp[i]) + '°') : '—')));
+  }
+  tbl.append(tb);
+  body.append(el('div', {class:'scroll-x'}, tbl));
+  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים, פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף.'}));
+  if (day.far) body.append(el('p', {class:'tablenote', text:'מיום 8 ואילך המודלים גסים יותר, ולכן הערכים השעתיים כאן הם מגמה בלבד.'}));
+  return body;
+}
+function renderDays(){
+  const box = $('#days');
+  box.textContent = '';
+  if (autoOpen){
+    autoOpen = false;
+    const firstDay = cur.days.find(x => !x.past);
+    if (firstDay && !openDays.size) openDays.add(firstDay.key);
+  }
+  for (const day of cur.days){
+    const wd = weekdayOf(day.key);
+    const name = (day.di === 0 ? 'היום · ' : day.di === 1 ? 'מחר · ' : '') + (wd === 6 ? 'שבת' : 'יום ' + WEEK[wd]);
+    const tags = el('span', {class:'tags'});
+    for (const a of day.acts) tags.append(el('span', {class:'tag'}, check(), a));
+    if (day.far) tags.append(el('span', {class:'tag trend', text:'מגמה'}));
+    const metrics = el('div', {class:'day-metrics'});
+    metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'גלים'}),
+      day.wave ? [el('span', {class:'v'}, num(range(day.wave[0], day.wave[1], cm)), el('small', {text:'ס״מ'})),
+        el('span', {class:'s'}, day.wavedir != null ? el('span', {class:'nb'}, arrow(day.wavedir, 'מ' + C8[idx8(day.wavedir)]), ' מ' + C8[idx8(day.wavedir)]) : null, day.waveAway ? el('span', {class:'nb', text:'מתרחק מהחוף'}) : null)]
+        : el('span', {class:'v', text:'—'})));
+    metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'פריוד'}),
+      day.wper ? [el('span', {class:'v'}, num(range(day.wper[0], day.wper[1], r0)), el('small', {text:'שניות'})),
+        el('span', {class:'s'}, day.swell != null ? el('span', {class:'nb'}, 'סוול ', num(cm(day.swell)), ' ס״מ') : null)]
+        : el('span', {class:'v', text:'—'})));
+    metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'רוח'}),
+      day.wind ? [el('span', {class:'v'}, num(range(day.wind[0], day.wind[1], r0)), el('small', {text:'קשר'})),
+        el('span', {class:'s'}, day.wdir != null ? el('span', {class:'nb'}, arrow(day.wdir, 'רוח ' + W8[idx8(day.wdir)]), ' ' + W8[idx8(day.wdir)]) : null, day.gust ? el('span', {class:'nb'}, 'משבים עד ', num(r0(day.gust[1]))) : null)]
+        : el('span', {class:'v', text:'—'})));
+    const art = el('article', {class:'day' + (day.far ? ' far' : '') + (day.past ? ' past' : '')});
+    const head = el('button', {class:'day-head', type:'button', 'aria-expanded':'false'},
+      el('div', {class:'day-top'}, el('span', {class:'day-name'}, el('i', {class:'chev'}), name + ' ', num(dm(day.key))), tags),
+      metrics);
+    let body = null;
+    const toggle = open => {
+      head.setAttribute('aria-expanded', String(open));
+      if (open && !body){ body = dayBody(day); art.append(body); }
+      if (body) body.hidden = !open;
+      if (open) openDays.add(day.key); else openDays.delete(day.key);
+    };
+    head.addEventListener('click', () => toggle(head.getAttribute('aria-expanded') !== 'true'));
+    art.append(head);
+    box.append(art);
+    if (openDays.has(day.key)) toggle(true);
+  }
+}
+function renderMeta(){
+  const d = cur.data;
+  const p = ilParts(new Date(d.t));
+  const waveDays = cur.days.filter(x => x.wave).length;
+  $('#updated').textContent = d.demo ? 'מצב הדגמה, ללא נתוני אמת' : 'עודכן ב-' + p.hour + ':' + p.minute + ' · נתוני ' + cur.beach.name;
+  $('#horizon').textContent = d.demo ? '' :
+    'טווח התחזית כרגע: רוח ל-' + cur.days.length + ' ימים, ' + (waveDays ? 'גלים ל-' + waveDays + ' ימים.' : 'ואין נתוני גלים לנקודה הזו.') +
+    ' הרוח לפי מודל ' + (MODEL_NAMES[d.windModel] || MODEL_NAMES.best_match) + (d.waveModel ? ', והגלים לפי מודל ' + MODEL_NAMES[d.waveModel] : '') + '.';
+  $('#horizon').hidden = !!d.demo;
+}
+function banner(text){
+  $('#banner').hidden = !text;
+  const box = $('#banner-text');
+  box.textContent = '';
+  if (text) box.append(el('strong', {text:text[0]}), ' ' + text[1]);
+}
+function show(id, data){
+  if (id !== active) return;
+  const beach = byId(id), ni = nowIndex(data);
+  cur = {beach, data, ni, days: buildDays(data, beach, ni)};
+  $('#error').hidden = true;
+  $('#main').hidden = false;
+  renderNow(); renderTrend(); renderDays(); renderMeta();
+}
+function setBusy(b){
+  $('#main').classList.toggle('busy', b);
+  $('#btn-refresh').disabled = b;
+}
+async function load(id, force){
+  const beach = byId(id);
+  let data = mem.get(id) || LS.get('c2.' + id, null);
+  if (data && !!data.demo !== demo) data = null;
+  if (data && !demo && !data.demo){ mem.set(id, data); show(id, data); }      // show what we have straight away
+  if (data && !force && Date.now() - data.t < TTL){ if (demo) show(id, data); return; }
+  if (demo){ data = demoData(beach); mem.set(id, data); show(id, data); return; }
+  setBusy(true);
+  try {
+    const fresh = await fetchBeach(beach);
+    mem.set(id, fresh); LS.set('c2.' + id, fresh);
+    banner(null);
+    show(id, fresh);
+  } catch (err) {
+    await new Promise(r => setTimeout(r, 80));       // lets a blocked-request report arrive first
+    if (cspBlocked || embedded){
+      enterDemo('במקום הזה לדף אין גישה לרשת, ולכן המספרים כאן מומצאים ואינם תחזית. כשהדף יושב באתר משלו מופיעים נתוני אמת.');
+    } else if (data && !data.demo){
+      const p = ilParts(new Date(data.t));
+      banner(['אין חיבור כרגע.', 'מוצגת התחזית האחרונה שנשמרה, מ-' + p.day + '.' + p.month + ' בשעה ' + p.hour + ':' + p.minute + '.']);
+    } else if (id === active){
+      $('#main').hidden = true;
+      $('#error').hidden = false;
+      $('#error-text').textContent = 'בדוק את החיבור לרשת ונסה שוב. (' + ((err && err.message) || 'שגיאה') + ')';
+      $('#updated').textContent = 'אין נתונים';
+    }
+  } finally { setBusy(false); }
+}
+function enterDemo(why){
+  demo = true;
+  mem.clear();
+  banner(['מצב הדגמה.', why]);
+  load(active);
+}
+function choose(id){
+  active = id; LS.set('active2', id);
+  openDays.clear(); autoOpen = true;
+  renderChips();
+  load(id);
+}
+
+/* ---------- beach picker ---------- */
+function openPicker(){
+  const list = $('#picker-list');
+  list.textContent = '';
+  let region = null;
+  for (const b of BEACHES){
+    if (b.region !== region){ region = b.region; list.append(el('h3', {text:region})); }
+    const input = el('input', {type:'checkbox', id:'pick-' + b.id, value:b.id});
+    input.checked = sel.includes(b.id);
+    list.append(el('label', {for:'pick-' + b.id}, input, b.name));
+  }
+  $('#picker-msg').hidden = true;
+  const dlg = $('#picker');
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function closePicker(){ const dlg = $('#picker'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+$('#picker-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const picked = BEACHES.filter(b => $('#pick-' + b.id).checked).map(b => b.id);
+  if (!picked.length){ $('#picker-msg').hidden = false; return; }
+  sel = picked; LS.set('sel2', sel);
+  if (!sel.includes(active)){ active = sel[0]; LS.set('active2', active); openDays.clear(); autoOpen = true; }
+  closePicker();
+  renderChips();
+  load(active);
+});
+$('#picker-cancel').addEventListener('click', closePicker);
+$('#btn-beaches').addEventListener('click', openPicker);
+$('#btn-refresh').addEventListener('click', () => load(active, true));
+$('#btn-retry').addEventListener('click', () => load(active, true));
+$('#btn-demo').addEventListener('click', () => enterDemo('המספרים כאן מומצאים ואינם תחזית. לחזרה לנתוני אמת טען את הדף מחדש.'));
+
+function setStep(n){
+  step = n; LS.set('step', n);
+  $('#step-1').setAttribute('aria-pressed', String(n === 1));
+  $('#step-3').setAttribute('aria-pressed', String(n === 3));
+  if (cur) renderDays();
+}
+$('#step-1').addEventListener('click', () => setStep(1));
+$('#step-3').addEventListener('click', () => setStep(3));
+setStep(step);
+
+/* chart keyboard and resize */
+for (const id of ['#chart-wave', '#chart-wind']) $(id).addEventListener('keydown', e => {
+  if (!cur) return;
+  const n = cur.data.time.length;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+    e.preventDefault();
+    const from = crossIdx == null ? cur.ni : crossIdx;
+    setCross(Math.max(0, Math.min(n - 1, from + (e.key === 'ArrowRight' ? 3 : -3))));
+  } else if (e.key === 'Escape') setCross(null);
+});
+let resizeTimer = null, lastW = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (cur && innerWidth !== lastW){ lastW = innerWidth; renderTrend(); } }, 150);
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && cur && !demo && Date.now() - cur.data.t > TTL) load(active);
+});
+
+/* ---------- start ---------- */
+renderChips();
+load(active);
+})();
+</script>
+</body>
+</html>
