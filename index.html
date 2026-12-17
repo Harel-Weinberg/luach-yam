@@ -279,6 +279,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
 /* ---------- configuration ---------- */
 const TZ = 'Asia/Jerusalem';
 const TTL = 60 * 60 * 1000;            // refetch after an hour
+const DATA_V = 3;                      // shape of a saved forecast; a saved one from an older page version is ignored
 const TREND_FROM = 7;                  // day index from which the forecast is a trend only
 // face = the compass direction the beach looks out to (used for onshore / offshore)
 const BEACHES = [
@@ -476,6 +477,7 @@ async function fetchBeach(b){
   }
   d.windModel = fcModel[fc.idx];
   d.t = Date.now();
+  d.v = DATA_V;
   return d;
 }
 function normalize(fc, mar){
@@ -535,7 +537,7 @@ function normalize(fc, mar){
 function demoData(b){
   const p = ilParts(new Date());
   const start = Date.UTC(+p.year, +p.month - 1, +p.day);
-  const d = {time:[], demo:true, t:Date.now(), sun:{}, marine:true};
+  const d = {time:[], demo:true, t:Date.now(), v:DATA_V, sun:{}, marine:true};
   for (const k of ['wind', 'gust', 'wdir', 'temp', 'pop', 'rain', 'cloud', 'wcode', 'isday', 'wave', 'wper', 'wavedir', 'swell', 'sper', 'sdir', 'wwave', 'sst']) d[k] = [];
   let seed = 7;
   for (const c of b.id) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
@@ -1071,8 +1073,12 @@ function setBusy(b){
 async function load(id, force){
   const beach = byId(id);
   let data = mem.get(id) || LS.get('c2.' + id, null);
+  if (data && data.v !== DATA_V) data = null;              // saved by an older version of this page
   if (data && !!data.demo !== demo) data = null;
-  if (data && !demo && !data.demo){ mem.set(id, data); show(id, data); }      // show what we have straight away
+  if (data && !demo && !data.demo){                        // show what we have straight away
+    try { mem.set(id, data); show(id, data); }
+    catch (e) { mem.delete(id); data = null; }             // a saved forecast that cannot be drawn is dropped, not fatal
+  }
   if (data && !force && Date.now() - data.t < TTL){ if (demo) show(id, data); return; }
   if (demo){ data = demoData(beach); mem.set(id, data); show(id, data); return; }
   setBusy(true);
