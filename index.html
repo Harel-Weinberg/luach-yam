@@ -139,6 +139,10 @@ main.busy{opacity:.55}
 .tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:500;background:var(--surface)}
 .tag svg{width:11px;height:11px;color:var(--good)}
 .tag.trend{color:var(--ink-2);border-style:dashed;background:transparent}
+.tag.warn{border-color:var(--warn)}
+.camline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;margin:-4px 0 12px}
+.camlink{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;color:var(--accent);border:1px solid var(--line);border-radius:10px;padding:7px 12px;min-height:38px;text-decoration:none;background:var(--surface)}
+.camlink svg{width:16px;height:16px}
 .day-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .metric{min-width:0;display:flex;flex-direction:column;gap:1px}
 .metric .k{font-size:11.5px;color:var(--ink-2)}
@@ -249,8 +253,9 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
     <ul>
       <li>גלים: גל <span class="num" dir="ltr">30–130</span> ס״מ שנע לכיוון החוף, פריוד 6 שניות ומעלה, רוח חלשה או אוף-שור</li>
       <li>סאפ: רוח עד 8 קשר (עד 5 כשהיא אוף-שור) וגל עד 20 ס״מ</li>
-      <li>קייט: רוח <span class="num" dir="ltr">14–30</span> קשר שאינה אוף-שור</li>
-      <li>גלישת רוח: רוח <span class="num" dir="ltr">13–35</span> קשר שאינה אוף-שור</li>
+      <li>קייט: רוח <span class="num" dir="ltr">14–30</span> קשר</li>
+      <li>גלישת רוח: רוח <span class="num" dir="ltr">13–35</span> קשר</li>
+      <li>תגית עם משולש אזהרה ו״אוף-שור״: הרוח מתאימה בעוצמה, אבל נושבת מהיבשה אל הים</li>
     </ul>
     <p>זו תחזית מודל גולמית, ומיום 8 ואילך היא מגמה בלבד. היא לא מחליפה שיקול דעת, דגל מציל או התרעות של השירות המטאורולוגי.</p>
     <p>נתונים: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> ‏(CC BY 4.0), על בסיס המודלים של ECMWF.</p>
@@ -282,26 +287,27 @@ const TTL = 60 * 60 * 1000;            // refetch after an hour
 const DATA_V = 3;                      // shape of a saved forecast; a saved one from an older page version is ignored
 const TREND_FROM = 7;                  // day index from which the forecast is a trend only
 // face = the compass direction the beach looks out to (used for onshore / offshore)
+// cam  = a live camera run by someone else: [page address, who runs it, name of the nearby beach if it is not this one]
 const BEACHES = [
-  {id:'nahariya',  name:'נהריה',          region:'צפון',   lat:33.005, lon:35.075, face:275},
+  {id:'nahariya',  name:'נהריה',          region:'צפון',   lat:33.005, lon:35.075, face:275, cam:['https://gosurf.co.il/cameras/sokolov', 'GoSurf']},
   {id:'akko',      name:'עכו',            region:'צפון',   lat:32.905, lon:35.065, face:260},
-  {id:'batgalim',  name:'חיפה, בת גלים',  region:'צפון',   lat:32.845, lon:34.975, face:335},
-  {id:'dado',      name:'חיפה, חוף דדו',  region:'צפון',   lat:32.795, lon:34.945, face:270},
+  {id:'batgalim',  name:'חיפה, בת גלים',  region:'צפון',   lat:32.845, lon:34.975, face:335, cam:['https://beachcam.co.il/batgalim.html', 'BeachCam']},
+  {id:'dado',      name:'חיפה, חוף דדו',  region:'צפון',   lat:32.795, lon:34.945, face:270, cam:['https://gosurf.co.il/cameras/haifa-carmel', 'GoSurf', 'חוף הכרמל']},
   {id:'atlit',     name:'עתלית',          region:'צפון',   lat:32.705, lon:34.925, face:275},
-  {id:'dor',       name:'דור והבונים',    region:'צפון',   lat:32.610, lon:34.905, face:275},
-  {id:'sdotyam',   name:'שדות ים',        region:'שרון',   lat:32.490, lon:34.875, face:280},
-  {id:'olga',      name:'אולגה',          region:'שרון',   lat:32.440, lon:34.865, face:280},
+  {id:'dor',       name:'דור והבונים',    region:'צפון',   lat:32.610, lon:34.905, face:275, cam:['https://gosurf.co.il/cameras/maagan-michael', 'GoSurf', 'מעגן מיכאל']},
+  {id:'sdotyam',   name:'שדות ים',        region:'שרון',   lat:32.490, lon:34.875, face:280, cam:['https://gosurf.co.il/cameras/sdot-yam', 'GoSurf']},
+  {id:'olga',      name:'אולגה',          region:'שרון',   lat:32.440, lon:34.865, face:280, cam:['https://gosurf.co.il/cameras/olga', 'GoSurf']},
   {id:'beityanai', name:'בית ינאי',       region:'שרון',   lat:32.385, lon:34.850, face:285},
-  {id:'netanya',   name:'נתניה',          region:'שרון',   lat:32.330, lon:34.838, face:285},
-  {id:'herzliya',  name:'הרצליה',         region:'מרכז',   lat:32.165, lon:34.785, face:290},
-  {id:'hatzuk',    name:'חוף הצוק',       region:'מרכז',   lat:32.135, lon:34.775, face:290},
-  {id:'telaviv',   name:'תל אביב',        region:'מרכז',   lat:32.090, lon:34.755, face:290},
-  {id:'batyam',    name:'בת ים',          region:'מרכז',   lat:32.020, lon:34.725, face:290},
-  {id:'palmachim', name:'פלמחים',         region:'מרכז',   lat:31.930, lon:34.685, face:295},
-  {id:'ashdod',    name:'אשדוד',          region:'דרום',   lat:31.810, lon:34.628, face:300},
-  {id:'ashkelon',  name:'אשקלון',         region:'דרום',   lat:31.680, lon:34.540, face:305},
-  {id:'zikim',     name:'זיקים',          region:'דרום',   lat:31.610, lon:34.490, face:305},
-  {id:'eilat',     name:'אילת',           region:'ים סוף', lat:29.530, lon:34.960, face:190}
+  {id:'netanya',   name:'נתניה',          region:'שרון',   lat:32.330, lon:34.838, face:285, cam:['https://beachcam.co.il/kontiki.html', 'BeachCam']},
+  {id:'herzliya',  name:'הרצליה',         region:'מרכז',   lat:32.165, lon:34.785, face:290, cam:['https://beachcam.co.il/zvulun.html', 'BeachCam']},
+  {id:'hatzuk',    name:'חוף הצוק',       region:'מרכז',   lat:32.135, lon:34.775, face:290, cam:['https://beachcam.co.il/dromi2.html', 'BeachCam', 'הרצליה, החוף הדרומי']},
+  {id:'telaviv',   name:'תל אביב',        region:'מרכז',   lat:32.090, lon:34.755, face:290, cam:['https://beachcam.co.il/yamit.html', 'BeachCam']},
+  {id:'batyam',    name:'בת ים',          region:'מרכז',   lat:32.020, lon:34.725, face:290, cam:['https://beachcam.co.il/yafo.html', 'BeachCam', 'יפו']},
+  {id:'palmachim', name:'פלמחים',         region:'מרכז',   lat:31.930, lon:34.685, face:295, cam:['https://beachcam.co.il/rishon.html', 'BeachCam', 'ראשון לציון']},
+  {id:'ashdod',    name:'אשדוד',          region:'דרום',   lat:31.810, lon:34.628, face:300, cam:['https://gosurf.co.il/cameras/ashdod-kshatot', 'GoSurf']},
+  {id:'ashkelon',  name:'אשקלון',         region:'דרום',   lat:31.680, lon:34.540, face:305, cam:['https://gosurf.co.il/cameras/ashqelon', 'GoSurf']},
+  {id:'zikim',     name:'זיקים',          region:'דרום',   lat:31.610, lon:34.490, face:305, cam:['https://gosurf.co.il/cameras/ashqelon', 'GoSurf', 'אשקלון']},
+  {id:'eilat',     name:'אילת',           region:'ים סוף', lat:29.530, lon:34.960, face:190, cam:['https://balticlivecam.com/cameras/israel/eilat/almog-beach', 'Baltic Live Cam', 'חוף אלמוג']}
 ];
 const DEFAULT_SEL = ['sdotyam', 'olga', 'hatzuk', 'zikim'];
 
@@ -647,8 +653,9 @@ function hourFlags(d, i, beach){
   return {
     surf: hs != null && hs >= 0.5 && hs <= 2.5 && per != null && per >= 6 && !away && (w < 12 || (rel === 'off' && w < 20)),
     sup: w <= 8 && (rel !== 'off' || w <= 5) && (hs == null ? !d.marine : hs <= 0.4),
-    kite: w >= 14 && w <= 30 && rel !== 'off',
-    windsurf: w >= 13 && w <= 35 && rel !== 'off'
+    kite: w >= 14 && w <= 30,
+    windsurf: w >= 13 && w <= 35,
+    off: rel === 'off'
   };
 }
 function buildDays(d, beach, ni){
@@ -672,8 +679,11 @@ function buildDays(d, beach, ni){
     }
     if (!light.length) light = g.idx;
     const iw = argmax(d.wave, light), iv = argmax(d.wind, light), isw = argmax(d.swell, light);
-    const count = {surf:0, sup:0, kite:0, windsurf:0};
-    if (!past) for (const i of light){ const f = hourFlags(d, i, beach); for (const k in count) if (f[k]) count[k]++; }
+    const count = {surf:0, sup:0, kite:0, windsurf:0}, offc = {kite:0, windsurf:0};
+    if (!past) for (const i of light){
+      const f = hourFlags(d, i, beach);
+      for (const k in count) if (f[k]){ count[k]++; if (f.off && k in offc) offc[k]++; }
+    }
     const sst = vals(d.sst, g.idx), pop = vals(d.pop, light), rain = vals(d.rain, g.idx);
     const kinds = light.map(i => wxKind(d, i, true)).filter(Boolean), cnt = k => kinds.filter(x => x === k).length;
     const wx = !kinds.length ? null : cnt('storm') ? 'storm' : cnt('rain') >= 2 ? 'rain' : ['clear', 'partly', 'cloud', 'fog'].sort((a, b) => cnt(b) - cnt(a))[0];
@@ -686,7 +696,8 @@ function buildDays(d, beach, ni){
       temp: mm(vals(d.temp, g.idx)), sst: sst.length ? sst.reduce((a, b) => a + b, 0) / sst.length : null,
       pop: pop.length ? Math.max(...pop) : null, rain: rain.reduce((a, b) => a + b, 0),
       rise: sun.rise ? sun.rise.slice(11, 16) : null, set: sun.set ? sun.set.slice(11, 16) : null, uv: sun.uv,
-      acts: ACTS.filter(([k]) => count[k] >= 3).map(([, label]) => label)
+      // warn: most of the suitable hours have the wind blowing from the land out to sea
+      acts: ACTS.filter(([k]) => count[k] >= 3).map(([k, label]) => ({label, warn: k in offc && offc[k] * 2 >= count[k]}))
     };
   });
 }
@@ -714,6 +725,10 @@ function renderNow(){
   box.append(el('div', {class:'now-head'},
     el('div', null, el('h2', {text:beach.name}), el('p', {class:'muted'}, 'עכשיו, ', num(d.time[ni].slice(11, 16)))),
     state ? el('span', {class:'pill', text:'מצב הים: ' + state}) : null));
+  if (beach.cam) box.append(el('p', {class:'camline'},
+    el('a', {class:'camlink', href:beach.cam[0], target:'_blank', rel:'noopener'}, camIcon(), 'מצלמה חיה'),
+    el('span', {class:'muted', text:(beach.cam[2] ? 'המצלמה הקרובה ביותר: ' + beach.cam[2] + ' · ' : '') + 'באתר ' + beach.cam[1]})));
+  else box.append(el('p', {class:'camline muted', text:'לא מצאתי מצלמה חיה לחוף הזה.'}));
   const wdir = d.wdir[ni], today = cur.days[0] || {};
   const tiles = el('div', {class:'tiles'});
   tiles.append(tile('רוח', d.wind[ni] != null ? r0(d.wind[ni]) : null, 'קשר',
@@ -945,6 +960,18 @@ function renderTrend(){
   crossIdx = null;
   renderReadout(null);
 }
+function camIcon(){
+  const s = svgEl('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'});
+  s.append(svgEl('path', {d:'M23 7l-7 5 7 5V7z', fill:'none', stroke:'currentColor', 'stroke-width':2, 'stroke-linejoin':'round'}));
+  s.append(svgEl('rect', {x:1, y:5, width:15, height:14, rx:2, fill:'none', stroke:'currentColor', 'stroke-width':2}));
+  return s;
+}
+function warnIcon(){
+  const s = svgEl('svg', {viewBox:'0 0 12 12', 'aria-hidden':'true', class:'warnic'});
+  s.append(svgEl('path', {d:'M6 1 11.3 10.5H.7z', fill:'var(--warn)'}));
+  s.append(svgEl('path', {d:'M6 4.6v2.8M6 8.9v.2', fill:'none', stroke:'#0b0b0b', 'stroke-width':1.3, 'stroke-linecap':'round'}));
+  return s;
+}
 function check(){
   const s = svgEl('svg', {viewBox:'0 0 12 12', 'aria-hidden':'true'});
   s.append(svgEl('path', {d:'M2 6.5 4.8 9.2 10 3.2', fill:'none', stroke:'currentColor', 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
@@ -1008,7 +1035,7 @@ function renderDays(){
     const wd = weekdayOf(day.key);
     const name = (day.di === 0 ? 'היום · ' : day.di === 1 ? 'מחר · ' : '') + (wd === 6 ? 'שבת' : 'יום ' + WEEK[wd]);
     const tags = el('span', {class:'tags'});
-    for (const a of day.acts) tags.append(el('span', {class:'tag'}, check(), a));
+    for (const a of day.acts) tags.append(el('span', {class:'tag' + (a.warn ? ' warn' : '')}, a.warn ? warnIcon() : check(), a.label + (a.warn ? ' · אוף-שור' : '')));
     if (day.far) tags.append(el('span', {class:'tag trend', text:'מגמה'}));
     const metrics = el('div', {class:'day-metrics'});
     metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'גלים'}),
