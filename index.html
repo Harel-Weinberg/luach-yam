@@ -18,7 +18,7 @@
   --page:#eaf0f3; --surface:#ffffff; --surface-2:#f2f6f8;
   --ink:#0f2230; --ink-2:#55687a; --line:#dde5ea; --axis:#b9c6cf;
   --accent:#0b4f6c; --on-accent:#ffffff;
-  --wave:#257de0; --wind:#f47230;
+  --wave:#257de0; --wind:#f47230; --sun:#e8a100;
   --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
   --font-display:"Karantina","IBM Plex Sans Hebrew",system-ui,sans-serif;
   --font-body:"IBM Plex Sans Hebrew","Heebo",system-ui,-apple-system,"Segoe UI","Arial Hebrew",Arial,sans-serif;
@@ -29,7 +29,7 @@
     --page:#0b1218; --surface:#141d25; --surface-2:#1b2732;
     --ink:#e8eef2; --ink-2:#93a4b2; --line:#26323d; --axis:#3b4a57;
     --accent:#7cc4e0; --on-accent:#06202b;
-    --wave:#338ced; --wind:#e76624;
+    --wave:#338ced; --wind:#e76624; --sun:#f2b632;
   }
 }
 :root[data-theme="dark"]{
@@ -37,7 +37,7 @@
   --page:#0b1218; --surface:#141d25; --surface-2:#1b2732;
   --ink:#e8eef2; --ink-2:#93a4b2; --line:#26323d; --axis:#3b4a57;
   --accent:#7cc4e0; --on-accent:#06202b;
-  --wave:#338ced; --wind:#e76624;
+  --wave:#338ced; --wind:#e76624; --sun:#f2b632;
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -117,6 +117,15 @@ main.busy{opacity:.55}
 .hint{font-size:12.5px;padding:0 2px;margin-top:-8px}
 .cellchip{display:inline-block;padding:1px 5px;border-radius:6px}
 .cellchip.away{color:var(--ink-2)}
+.day{--bg:var(--surface)} .day.far{--bg:var(--surface-2)}
+.wx{width:18px;height:18px;vertical-align:-4px;display:inline-block;flex:none}
+.wx .ln{fill:none;stroke:var(--ink-2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wx .cloudf{fill:var(--bg,var(--surface));stroke:var(--ink-2);stroke-width:1.8;stroke-linejoin:round}
+.wx .sun{fill:var(--sun)}
+.wx .sunray{fill:none;stroke:var(--sun);stroke-width:1.8;stroke-linecap:round}
+.wx .drop{fill:none;stroke:var(--wave);stroke-width:1.9;stroke-linecap:round}
+.wx .boltln{fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.day-name .wx{width:20px;height:20px;vertical-align:0}
 .days{display:flex;flex-direction:column;gap:8px}
 .day{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .day.far{background:var(--surface-2)}
@@ -137,13 +146,15 @@ main.busy{opacity:.55}
 .metric .v small{font-size:12px;font-weight:500;color:var(--ink-2);margin-inline-start:3px}
 .metric .s{font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:0 8px}
 .nb{white-space:nowrap}
-.day-body{border-top:1px solid var(--line);padding:10px 8px 12px}
+.day-body{border-top:1px solid var(--line);padding:10px 6px 12px}
 .sunline{font-size:12.5px;color:var(--ink-2);margin-bottom:6px;display:flex;gap:4px 14px;flex-wrap:wrap}
 .scroll-x{overflow-x:auto}
 .hours{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-.hours th{font-weight:500;color:var(--ink-2);font-size:11px;text-align:start;padding:6px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
-.hours td{padding:7px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
+.hours th{font-weight:500;color:var(--ink-2);font-size:11px;text-align:start;padding:6px 2px;border-bottom:1px solid var(--line);white-space:nowrap}
+.hours td{padding:7px 2px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tablenote{font-size:12px;color:var(--ink-2);margin-top:8px}
+.daycharts{padding:0 4px 8px}
+.dayread{min-height:22px;margin:2px 0 0}
 .hours tr:last-child td{border-bottom:0}
 .hours tr.night td{color:var(--ink-2)}
 .hours tr.nowrow td{font-weight:600}
@@ -233,11 +244,11 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
 
   <footer>
     <p id="horizon"></p>
-    <p>מה מוצג: גובה הגל בים הפתוח מול החוף (לא גובה הגל הנשבר על החוף), בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
+    <p>מה מוצג: גובה הגל הוא חצי מהגובה שהמודל נותן לים הפתוח מול החוף, בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
     <p>התגיות הירוקות הן כלל אצבע, כשיש לפחות 3 שעות אור מתאימות:</p>
     <ul>
-      <li>גלים: גל <span class="num" dir="ltr">50–250</span> ס״מ שנע לכיוון החוף, פריוד 6 שניות ומעלה, רוח חלשה או אוף-שור</li>
-      <li>סאפ: רוח עד 8 קשר (עד 5 כשהיא אוף-שור) וגל עד 40 ס״מ</li>
+      <li>גלים: גל <span class="num" dir="ltr">30–130</span> ס״מ שנע לכיוון החוף, פריוד 6 שניות ומעלה, רוח חלשה או אוף-שור</li>
+      <li>סאפ: רוח עד 8 קשר (עד 5 כשהיא אוף-שור) וגל עד 20 ס״מ</li>
       <li>קייט: רוח <span class="num" dir="ltr">14–30</span> קשר שאינה אוף-שור</li>
       <li>גלישת רוח: רוח <span class="num" dir="ltr">13–35</span> קשר שאינה אוף-שור</li>
     </ul>
@@ -295,7 +306,7 @@ const DEFAULT_SEL = ['sdotyam', 'olga', 'hatzuk', 'zikim'];
 
 const FC_BASE  = 'https://api.open-meteo.com/v1/forecast';
 const MAR_BASE = 'https://marine-api.open-meteo.com/v1/marine';
-const FC_HOURLY  = 'temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,cloud_cover';
+const FC_HOURLY  = 'temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,cloud_cover,weather_code,is_day';
 const MAR_HOURLY = 'wave_height,wave_direction,wave_period,wind_wave_height,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature';
 // Wind comes only from ECMWF's IFS model and waves only from ECMWF's WAM wave model, which those same winds drive.
 // The lists run from the preferred 9 km model to the fallbacks; the page says at the bottom which one it used.
@@ -337,7 +348,8 @@ function svgEl(tag, attrs){
 }
 const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
 const r0 = x => String(Math.round(x));
-const cm = x => String(Math.round(x * 10) * 10);          // metres to centimetres, rounded to tens: 0.43 -> "40"
+const WAVE_SCALE = 0.5;                                    // the owner measures waves at half the model's height
+const cm = x => String(Math.round(x * WAVE_SCALE * 10) * 10);          // metres to centimetres, rounded to tens: 0.43 -> "40"
 const range = (lo, hi, f) => f(lo) === f(hi) ? f(lo) : f(lo) + '–' + f(hi);
 const idx8 = d => Math.round((((d % 360) + 360) % 360) / 45) % 8;
 const byId = id => BEACHES.find(b => b.id === id);
@@ -478,6 +490,7 @@ function normalize(fc, mar){
     time: cut(h.time),
     wind: cut(hv('wind_speed_10m')), gust: cut(hv('wind_gusts_10m')), wdir: cut(hv('wind_direction_10m')),
     temp: cut(hv('temperature_2m')), pop: cut(hv('precipitation_probability')), rain: cut(hv('precipitation')),
+    cloud: cut(hv('cloud_cover')), wcode: cut(hv('weather_code')), isday: cut(hv('is_day')),
     sun: {}, marine: false, waveModel: null
   };
   if (fc.daily && fc.daily.time) fc.daily.time.forEach((day, i) => {
@@ -523,7 +536,7 @@ function demoData(b){
   const p = ilParts(new Date());
   const start = Date.UTC(+p.year, +p.month - 1, +p.day);
   const d = {time:[], demo:true, t:Date.now(), sun:{}, marine:true};
-  for (const k of ['wind', 'gust', 'wdir', 'temp', 'pop', 'rain', 'wave', 'wper', 'wavedir', 'swell', 'sper', 'sdir', 'wwave', 'sst']) d[k] = [];
+  for (const k of ['wind', 'gust', 'wdir', 'temp', 'pop', 'rain', 'cloud', 'wcode', 'isday', 'wave', 'wper', 'wavedir', 'swell', 'sper', 'sdir', 'wwave', 'sst']) d[k] = [];
   let seed = 7;
   for (const c of b.id) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -542,6 +555,9 @@ function demoData(b){
     d.temp.push(Math.round((16 + 4 * Math.sin((hr - 9) / 24 * 2 * Math.PI) - storm * 2) * 10) / 10);
     d.pop.push(Math.min(95, Math.round(storm * 55)));
     d.rain.push(storm > .9 ? Math.round(storm * 8) / 10 : 0);
+    d.cloud.push(Math.min(100, Math.round(15 + storm * 60)));
+    d.wcode.push(storm > .9 ? 63 : storm > .4 ? 3 : (hr % 7 === 3 ? 2 : 0));
+    d.isday.push(hr >= 7 && hr <= 16 ? 1 : 0);
     d.wave.push(Math.round(hs * 100) / 100);
     d.wper.push(Math.round((4.5 + storm * 2.5) * 10) / 10);
     d.wavedir.push(Math.round(280 + rnd() * 15));
@@ -556,6 +572,62 @@ function demoData(b){
     }
   }
   return d;
+}
+
+/* ---------- sky condition ---------- */
+const WX_HE = {clear:'בהיר', night:'בהיר', partly:'מעונן חלקית', pnight:'מעונן חלקית', cloud:'מעונן', rain:'גשם', storm:'סופת רעמים', fog:'ערפל'};
+// From the model's weather code when it has one, otherwise from rain and cloud cover.
+function wxKind(d, i, asDay){
+  const c = d.wcode[i];
+  let k;
+  if (c != null){
+    if (c <= 1) k = 'clear';
+    else if (c === 2) k = 'partly';
+    else if (c === 3) k = 'cloud';
+    else if (c === 45 || c === 48) k = 'fog';
+    else if (c >= 95) k = 'storm';
+    else k = 'rain';
+  } else {
+    const r = d.rain[i], cl = d.cloud[i];
+    if (r != null && r >= 0.1) k = 'rain';
+    else if (cl == null) return null;
+    else k = cl >= 80 ? 'cloud' : cl >= 30 ? 'partly' : 'clear';
+  }
+  if (!asDay){
+    let night = d.isday[i] === 0;
+    if (d.isday[i] == null){
+      const sun = d.sun[d.time[i].slice(0, 10)] || {}, hm = d.time[i].slice(11, 16);
+      night = hm < (sun.rise ? sun.rise.slice(11, 16) : '06:00') || hm > (sun.set ? sun.set.slice(11, 16) : '18:00');
+    }
+    if (night && k === 'clear') k = 'night';
+    if (night && k === 'partly') k = 'pnight';
+  }
+  return k;
+}
+function wxIcon(kind){
+  const s = svgEl('svg', {viewBox:'0 0 24 24', class:'wx', role:'img', 'aria-label':WX_HE[kind]});
+  const P = (d, cls, tr) => { const n = svgEl('path', {d, class:cls}); if (tr) n.setAttribute('transform', tr); s.append(n); };
+  const CLOUD = 'M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z', MOON = 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z';
+  if (kind === 'clear'){
+    s.append(svgEl('circle', {cx:12, cy:12, r:4.6, class:'sun'}));
+    P('M12 1.5v2.3M12 20.2v2.3M4.4 4.4l1.6 1.6M18 18l1.6 1.6M1.5 12h2.3M20.2 12h2.3M4.4 19.6l1.6-1.6M18 6l1.6-1.6', 'sunray');
+  } else if (kind === 'night') P(MOON, 'ln');
+  else if (kind === 'partly'){
+    s.append(svgEl('circle', {cx:8, cy:7.5, r:3.3, class:'sun'}));
+    P('M8 1.2v1.7M1.7 7.5h1.7M3.5 3l1.2 1.2M12.5 3l-1.2 1.2', 'sunray');
+    P(CLOUD, 'cloudf', 'translate(4.6 6.2) scale(.78)');
+  } else if (kind === 'pnight'){
+    P(MOON, 'ln', 'translate(1.5 -1) scale(.52)');
+    P(CLOUD, 'cloudf', 'translate(4.6 6.2) scale(.78)');
+  } else if (kind === 'cloud') P(CLOUD, 'cloudf');
+  else if (kind === 'rain'){
+    P('M20 15.6A5 5 0 0 0 18 6h-1.26A8 8 0 1 0 4 14.25', 'ln');
+    P('M8 14.5v5.5M12 16.5v5.5M16 14.5v5.5', 'drop');
+  } else if (kind === 'storm'){
+    P('M19 15.9A5 5 0 0 0 18 6h-1.26a8 8 0 1 0-11.62 9', 'ln');
+    P('M13 10.5l-4 6h5l-3 6', 'boltln');
+  } else P('M4 8.5h16M4 12.5h16M4 16.5h11', 'ln');
+  return s;
 }
 
 /* ---------- daily summaries ---------- */
@@ -601,8 +673,10 @@ function buildDays(d, beach, ni){
     const count = {surf:0, sup:0, kite:0, windsurf:0};
     if (!past) for (const i of light){ const f = hourFlags(d, i, beach); for (const k in count) if (f[k]) count[k]++; }
     const sst = vals(d.sst, g.idx), pop = vals(d.pop, light), rain = vals(d.rain, g.idx);
+    const kinds = light.map(i => wxKind(d, i, true)).filter(Boolean), cnt = k => kinds.filter(x => x === k).length;
+    const wx = !kinds.length ? null : cnt('storm') ? 'storm' : cnt('rain') >= 2 ? 'rain' : ['clear', 'partly', 'cloud', 'fog'].sort((a, b) => cnt(b) - cnt(a))[0];
     return {
-      key: g.key, idx: g.idx, di, past, far: di >= TREND_FROM,
+      key: g.key, idx: g.idx, di, past, far: di >= TREND_FROM, wx,
       wave: mm(vals(d.wave, light)), wper: mm(vals(d.wper, light)), wavedir: iw >= 0 ? d.wavedir[iw] : null,
       swell: isw >= 0 && d.swell[isw] >= 0.05 ? d.swell[isw] : null, sper: isw >= 0 && d.swell[isw] >= 0.05 ? d.sper[isw] : null,
       waveAway: iw >= 0 && d.wavedir[iw] != null && shore(d.wavedir[iw], beach.face) === 'off',
@@ -765,6 +839,96 @@ function makeChart(host, o){
     }
   };
 }
+function niceMax(arrs, step, minMax){
+  let top = 0;
+  for (const a of arrs) for (const v of a) if (v != null && v > top) top = v;
+  return Math.max(minMax, Math.ceil(top / step - 1e-9) * step);
+}
+// One day, hour by hour. It keeps the scale of the big chart so days can be compared.
+function dayChart(host, day, o){
+  host.textContent = '';
+  const d = cur.data, ix = day.idx, n = ix.length;
+  const W = o.W, H = 118, L = 30, R = 10, T = 16, B = 22, pw = W - L - R, ph = H - T - B, max = o.max;
+  const x = k => L + pw * k / Math.max(1, n - 1), y = v => T + ph * (1 - v / max);
+  const s = svgEl('svg', {viewBox:'0 0 ' + W + ' ' + H, width:W, height:H, 'aria-hidden':'true'});
+  // night hours, lightly shaded
+  const hm = t => +t.slice(0, 2) + +t.slice(3, 5) / 60;
+  const rise = day.rise ? hm(day.rise) : 6, set = day.set ? hm(day.set) : 18, last = Math.max(1, n - 1);
+  const xh = h => L + pw * Math.min(last, Math.max(0, h)) / last;
+  s.append(svgEl('rect', {x:L, y:T, width:Math.max(0, xh(rise) - L), height:ph, fill:'var(--ink)', opacity:.05}));
+  s.append(svgEl('rect', {x:xh(set), y:T, width:Math.max(0, L + pw - xh(set)), height:ph, fill:'var(--ink)', opacity:.05}));
+  for (const v of [0, max / 2, max]){
+    s.append(svgEl('line', {x1:L, x2:W - R, y1:y(v), y2:y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--line)', 'stroke-width':1}));
+    const t = svgEl('text', {x:L - 6, y:y(v) + 3.5, 'text-anchor':'end'});
+    t.textContent = o.fmt(v);
+    s.append(t);
+  }
+  ix.forEach((i, k) => {
+    const hr = +d.time[i].slice(11, 13);
+    if (hr % 6) return;
+    if (k > 0) s.append(svgEl('line', {x1:x(k), x2:x(k), y1:T, y2:T + ph + 4, stroke:'var(--line)', 'stroke-width':1}));
+    const t = svgEl('text', {x:x(k), y:H - 5, 'text-anchor': k === 0 ? 'start' : 'middle'});
+    t.textContent = d.time[i].slice(11, 16);
+    s.append(t);
+  });
+  const val = k => o.series[ix[k]], up = k => o.upper ? o.upper[ix[k]] : null;
+  const runs = ok => { const out = []; let c = null; for (let k = 0; k < n; k++){ if (!ok(k)){ c = null; continue; } if (!c){ c = []; out.push(c); } c.push(k); } return out; };
+  const pts = (ks, f) => ks.map(k => x(k).toFixed(1) + ' ' + y(f(k)).toFixed(1)).join('L');
+  for (const run of runs(k => val(k) != null)){
+    if (run.length < 2) continue;
+    if (o.area) s.append(svgEl('path', {d:'M' + pts(run, val) + 'L' + x(run[run.length - 1]).toFixed(1) + ' ' + y(0) + 'L' + x(run[0]).toFixed(1) + ' ' + y(0) + 'Z', fill:o.color, opacity:.1}));
+  }
+  if (o.upper) for (const run of runs(k => val(k) != null && up(k) != null)) if (run.length > 1)
+    s.append(svgEl('path', {d:'M' + pts(run, up) + 'L' + pts(run.slice().reverse(), val) + 'Z', fill:o.color, opacity:.2}));
+  for (const run of runs(k => val(k) != null)) if (run.length > 1)
+    s.append(svgEl('path', {d:'M' + pts(run, val), fill:'none', stroke:o.color, 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+  let pk = -1;
+  for (let k = 0; k < n; k++) if (val(k) != null && (pk < 0 || val(k) > val(pk))) pk = k;
+  if (pk >= 0){
+    const t = svgEl('text', {class:'peak', x:Math.min(W - R - 26, Math.max(L + 26, x(pk))), y:Math.max(10, y(val(pk)) - 7), 'text-anchor':'middle', style:'direction:rtl'});
+    t.textContent = o.fmt(val(pk)) + ' ' + o.unit;
+    s.append(t);
+  }
+  const nowK = ix.indexOf(cur.ni);
+  if (day.di === 0 && nowK >= 0 && val(nowK) != null) s.append(svgEl('circle', {cx:x(nowK), cy:y(val(nowK)), r:4.5, fill:o.color, stroke:'var(--bg,var(--surface))', 'stroke-width':2}));
+  const hair = svgEl('line', {y1:T - 4, y2:T + ph, stroke:'var(--ink-2)', 'stroke-width':1, visibility:'hidden'});
+  const dot = svgEl('circle', {r:4.5, fill:o.color, stroke:'var(--bg,var(--surface))', 'stroke-width':2, visibility:'hidden'});
+  const hit = svgEl('rect', {x:L, y:0, width:pw, height:H - 4, fill:'transparent'});
+  s.append(hair, dot, hit);
+  const at = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) * (W / r.width) - L) / pw * (n - 1)))); };
+  hit.addEventListener('pointerdown', e => o.cross(at(e)));
+  hit.addEventListener('pointermove', e => o.cross(at(e)));
+  hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') o.cross(null); });
+  host.append(s);
+  return {
+    cross(k){
+      if (k == null){ hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); return; }
+      hair.setAttribute('x1', x(k)); hair.setAttribute('x2', x(k)); hair.setAttribute('visibility', 'visible');
+      if (val(k) != null){ dot.setAttribute('cx', x(k)); dot.setAttribute('cy', y(val(k))); dot.setAttribute('visibility', 'visible'); }
+      else dot.setAttribute('visibility', 'hidden');
+    }
+  };
+}
+function drawDayCharts(day, read, cw, cv){
+  const d = cur.data;
+  const W = Math.max(260, Math.floor(cv.clientWidth));
+  const list = [];
+  const setRead = k => {
+    read.textContent = '';
+    if (k == null){ read.append(el('span', {class:'when', text:'נגיעה בגרף מציגה את הערכים של אותה שעה.'})); return; }
+    const i = day.idx[k];
+    read.append(el('span', {class:'when'}, 'בשעה ', num(d.time[i].slice(11, 16))));
+    if (d.wave[i] != null) read.append(el('span', {class:'item'}, el('i', {class:'key wave'}),
+      el('b', null, num(cm(d.wave[i])), ' ס״מ'), d.wper[i] != null ? ['· פריוד ', num(r0(d.wper[i])), ' '] : null, el('span', {class:'muted', text:'גלים'})));
+    if (d.wind[i] != null) read.append(el('span', {class:'item'}, el('i', {class:'key wind'}),
+      el('b', null, num(r0(d.wind[i])), ' קשר'), d.gust[i] != null ? ['· משב ', num(r0(d.gust[i])), ' '] : null,
+      el('span', {class:'muted', text: d.wdir[i] != null ? 'רוח ' + W8[idx8(d.wdir[i])] : 'רוח'})));
+  };
+  const cross = k => { for (const c of list) c.cross(k); setRead(k); };
+  if (cw) list.push(dayChart(cw, day, {W, series:cur.waveCm, max:cur.maxWave, color:'var(--wave)', area:true, unit:'ס״מ', fmt:v => String(Math.round(v / 10) * 10), cross}));
+  list.push(dayChart(cv, day, {W, series:d.wind, upper:d.gust, max:cur.maxWind, color:'var(--wind)', unit:'קשר', fmt:r0, cross}));
+  setRead(null);
+}
 function renderTrend(){
   const d = cur.data;
   $('#trend-title').textContent = cur.days.length + ' הימים הקרובים';
@@ -774,7 +938,7 @@ function renderTrend(){
   const hasWave = d.wave.some(v => v != null);
   waveHost.hidden = !hasWave;
   waveHost.previousElementSibling.hidden = !hasWave;
-  if (hasWave) charts.push(makeChart(waveHost, {W, series:d.wave.map(v => v == null ? null : v * 100), color:'var(--wave)', area:true, unit:'ס״מ', step:100, minMax:100, fmt:v => String(Math.round(v / 10) * 10)}));
+  if (hasWave) charts.push(makeChart(waveHost, {W, series:cur.waveCm, color:'var(--wave)', area:true, unit:'ס״מ', step:100, minMax:100, fmt:v => String(Math.round(v / 10) * 10)}));
   charts.push(makeChart($('#chart-wind'), {W, series:d.wind, upper:d.gust, color:'var(--wind)', unit:'קשר', step:10, minMax:20, fmt:r0}));
   crossIdx = null;
   renderReadout(null);
@@ -794,9 +958,16 @@ function dayBody(day){
   if (day.temp) sunline.append(el('span', null, 'טמפרטורה ', num(range(day.temp[0], day.temp[1], r0) + '°')));
   if (day.rain >= 0.1) sunline.append(el('span', null, 'גשם ', num(f1(day.rain)), ' מ״מ'));
   body.append(sunline);
+  const hasWave = day.idx.some(i => d.wave[i] != null);
+  const read = el('div', {class:'readout dayread'});
+  const cw = hasWave ? el('div', {class:'chart'}) : null, cv = el('div', {class:'chart'});
+  body.append(el('div', {class:'daycharts'}, read,
+    hasWave ? el('p', {class:'chart-title', text:'גלים לאורך היום (ס״מ)'}) : null, cw,
+    el('p', {class:'chart-title', text:'רוח ומשבים לאורך היום (קשר)'}), cv));
+  body.drawCharts = () => drawDayCharts(day, read, cw, cv);     // drawn once the day is on the page and has a width
   const tbl = el('table', {class:'hours'});
   tbl.append(el('thead', null, el('tr', null,
-    ['שעה', 'רוח/משב', 'כיוון הרוח', 'גל', 'פריוד', 'גשם', 'טמפ׳'].map(t => el('th', {scope:'col', text:t})))));
+    ['שעה', 'שמיים', 'רוח', 'משב', 'כיוון', 'גל', 'פריוד', 'גשם', 'טמפ׳'].map(t => el('th', {scope:'col', text:t})))));
   const tb = el('tbody');
   const riseH = day.rise ? +day.rise.slice(0, 2) : 6, setH = day.set ? +day.set.slice(0, 2) : 18;
   // a stronger tint means stronger wind or a higher wave, so the good windows stand out in a long table
@@ -808,8 +979,10 @@ function dayBody(day){
     const isNow = cur.ni >= i && cur.ni < i + step && day.di === 0;
     tb.append(el('tr', {class:(hr < riseH || hr > setH ? 'night' : '') + (isNow ? ' nowrow' : '')},
       el('td', null, num(d.time[i].slice(11, 16))),
-      el('td', null, d.wind[i] != null ? el('span', {class:'cellchip', style:tint('wind', d.wind[i], 30)}, num(r0(d.wind[i]) + (d.gust[i] != null ? '/' + r0(d.gust[i]) : ''))) : '—'),
-      el('td', null, wd != null ? [arrow(wd, 'רוח ' + W8[idx8(wd)]), ' ' + W8T[idx8(wd)]] : '—'),
+      el('td', null, wxKind(d, i) ? wxIcon(wxKind(d, i)) : '—'),
+      el('td', null, d.wind[i] != null ? el('span', {class:'cellchip', style:tint('wind', d.wind[i], 30)}, num(r0(d.wind[i]))) : '—'),
+      el('td', null, d.gust[i] != null ? num(r0(d.gust[i])) : '—'),
+      el('td', null, wd != null ? W8T[idx8(wd)] : '—'),
       el('td', null, d.wave[i] != null ? el('span', vd != null && shore(vd, beach.face) === 'off' ? {class:'cellchip away'} : {class:'cellchip', style:tint('wave', d.wave[i], 2.5)}, num(cm(d.wave[i])), ' ', vd != null ? arrow(vd, 'מ' + C8[idx8(vd)]) : null) : '—'),
       el('td', null, d.wper[i] != null ? num(r0(d.wper[i])) : '—'),
       el('td', null, d.pop[i] != null ? num(r0(d.pop[i]) + '%') : d.rain[i] != null ? (d.rain[i] >= 0.1 ? [num(f1(d.rain[i])), ' מ״מ'] : num('0')) : '—'),
@@ -817,7 +990,7 @@ function dayBody(day){
   }
   tbl.append(tb);
   body.append(el('div', {class:'scroll-x'}, tbl));
-  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים, פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף.'}));
+  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים (חצי מגובה המודל), פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף.'}));
   if (day.far) body.append(el('p', {class:'tablenote', text:'מיום 8 ואילך המודלים גסים יותר, ולכן הערכים השעתיים כאן הם מגמה בלבד.'}));
   return body;
 }
@@ -850,12 +1023,12 @@ function renderDays(){
         : el('span', {class:'v', text:'—'})));
     const art = el('article', {class:'day' + (day.far ? ' far' : '') + (day.past ? ' past' : '')});
     const head = el('button', {class:'day-head', type:'button', 'aria-expanded':'false'},
-      el('div', {class:'day-top'}, el('span', {class:'day-name'}, el('i', {class:'chev'}), name + ' ', num(dm(day.key))), tags),
+      el('div', {class:'day-top'}, el('span', {class:'day-name'}, el('i', {class:'chev'}), name + ' ', num(dm(day.key)), day.wx ? wxIcon(day.wx) : null), tags),
       metrics);
     let body = null;
     const toggle = open => {
       head.setAttribute('aria-expanded', String(open));
-      if (open && !body){ body = dayBody(day); art.append(body); }
+      if (open && !body){ body = dayBody(day); art.append(body); body.drawCharts(); }
       if (body) body.hidden = !open;
       if (open) openDays.add(day.key); else openDays.delete(day.key);
     };
@@ -884,7 +1057,9 @@ function banner(text){
 function show(id, data){
   if (id !== active) return;
   const beach = byId(id), ni = nowIndex(data);
-  cur = {beach, data, ni, days: buildDays(data, beach, ni)};
+  const waveCm = data.wave.map(v => v == null ? null : v * 100 * WAVE_SCALE);
+  cur = {beach, data, ni, days: buildDays(data, beach, ni), waveCm,
+    maxWave: niceMax([waveCm], 100, 100), maxWind: niceMax([data.wind, data.gust], 10, 20)};
   $('#error').hidden = true;
   $('#main').hidden = false;
   renderNow(); renderTrend(); renderDays(); renderMeta();
@@ -989,7 +1164,7 @@ for (const id of ['#chart-wave', '#chart-wind']) $(id).addEventListener('keydown
 let resizeTimer = null, lastW = 0;
 addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (cur && innerWidth !== lastW){ lastW = innerWidth; renderTrend(); } }, 150);
+  resizeTimer = setTimeout(() => { if (cur && innerWidth !== lastW){ lastW = innerWidth; renderTrend(); renderDays(); } }, 150);
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && cur && !demo && Date.now() - cur.data.t > TTL) load(active);
