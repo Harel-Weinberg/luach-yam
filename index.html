@@ -7,6 +7,12 @@
 <meta name="description" content="תחזית רוח, גלים, מצב ים וטמפרטורה ל-16 יום לחופים בישראל.">
 <meta name="theme-color" content="#eaf0f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1218" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="לוח ים">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
@@ -57,7 +63,7 @@ button{font-family:inherit}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand h1{font:700 46px/.9 var(--font-display);letter-spacing:.5px}
 .brand p{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
-.top-actions{display:flex;gap:8px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{font:600 14px var(--font-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 14px;min-height:42px;cursor:pointer}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn[disabled]{opacity:.55;cursor:default}
@@ -197,6 +203,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
       <p id="updated">טוען תחזית…</p>
     </div>
     <div class="top-actions">
+      <button id="btn-install" class="btn" type="button" hidden>התקנה</button>
       <button id="btn-refresh" class="btn" type="button">רענון</button>
       <button id="btn-beaches" class="btn primary" type="button">בחירת חופים</button>
     </div>
@@ -1203,6 +1210,21 @@ addEventListener('resize', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && cur && !demo && Date.now() - cur.data.t > TTL) load(active);
+});
+
+/* ---------- installable app ---------- */
+// Works on a real web address only; a file opened from disk or a preview has no service worker.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('#btn-install').hidden = false; });
+addEventListener('appinstalled', () => { installEvent = null; $('#btn-install').hidden = true; });
+$('#btn-install').addEventListener('click', async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  try { await installEvent.userChoice; } catch (e) {}
+  installEvent = null;
+  $('#btn-install').hidden = true;
 });
 
 /* ---------- start ---------- */
