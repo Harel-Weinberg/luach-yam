@@ -119,9 +119,9 @@ main.busy{opacity:.6}
 .hn .v small{font:500 12.5px var(--font-body);opacity:.92;letter-spacing:0}
 .hn .s{font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.scrub-track{position:relative;height:46px;border-radius:12px;overflow:hidden;background:var(--surface);border:1px solid var(--line);direction:ltr}
+.scrub-track{position:relative;height:46px;border-radius:12px;overflow:hidden;background:var(--surface);border:1px solid var(--line);direction:ltr;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}
 .scrub-track canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#scrub{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize;direction:ltr;touch-action:pan-y}
+#scrub{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;direction:ltr;pointer-events:none}
 #scrub::-webkit-slider-runnable-track{height:100%;background:transparent}
 #scrub::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:44px;border-radius:7px;background:var(--ink);border:2px solid var(--surface)}
 #scrub::-moz-range-track{height:100%;background:transparent}
@@ -394,7 +394,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
             <button id="btn-back" class="btn small icon" type="button" aria-label="שעה אחורה" title="שעה אחורה"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
             <button id="btn-fwd" class="btn small icon" type="button" aria-label="שעה קדימה" title="שעה קדימה"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
-          <button id="btn-now" class="btn small" type="button" aria-label="חזרה לשעה הנוכחית">עכשיו</button>
+          <button id="btn-now" class="btn small" type="button">עכשיו</button>
         </div>
       </div>
       <div id="sports" class="sports" role="group" aria-label="הציון של כל ספורט בשעה שנבחרה"></div>
@@ -1047,12 +1047,7 @@ function makeChart(host, o){
     const px = (e.clientX - r.left) * (W / r.width);
     return Math.max(0, Math.min(n - 1, Math.round((px - L) / pw * (n - 1))));
   };
-  let down = false;
-  hit.addEventListener('pointerdown', e => { down = true; userPick(at(e)); });
-  hit.addEventListener('pointermove', e => { if (down || e.pointerType !== 'mouse') userPick(at(e)); else setCross(at(e)); });
-  hit.addEventListener('pointerup', () => { down = false; });
-  hit.addEventListener('pointercancel', () => { down = false; });
-  hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ down = false; setCross(null); } });
+  bindScrub(hit, at, setCross);
   host.append(s);
   return {
     cross(i){
@@ -1381,7 +1376,7 @@ $('#picker-form').addEventListener('submit', e => {
 });
 $('#picker-cancel').addEventListener('click', closePicker);
 $('#btn-beaches').addEventListener('click', openPicker);
-$('#btn-refresh').addEventListener('click', () => load(active, true));
+$('#btn-refresh').addEventListener('click', () => { setPlaying(false); selKey = null; load(active, true); });
 $('#btn-retry').addEventListener('click', () => load(active, true));
 $('#btn-demo').addEventListener('click', () => enterDemo('המספרים כאן מומצאים ואינם תחזית. לחזרה לנתוני אמת טען את הדף מחדש.'));
 
@@ -1410,9 +1405,19 @@ addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (cur && innerWidth !== lastW){ lastW = innerWidth; renderTrend(); renderDays(); renderStage(); } }, 150);
 });
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && cur && !demo && Date.now() - cur.data.t > TTL) load(active);
-});
+let hiddenAt = 0, lastAuto = 0;
+function keepCurrent(){
+  if (document.hidden || !cur) return;
+  let reset = false;
+  if (hiddenAt && Date.now() - hiddenAt > 3 * 60 * 1000 && selKey){ setPlaying(false); selKey = null; reset = true; }
+  hiddenAt = 0;
+  if (!demo && Date.now() - cur.data.t > TTL && Date.now() - lastAuto > 5 * 60 * 1000){ lastAuto = Date.now(); load(active); }
+  else if (nowIndex(cur.data) !== cur.ni) show(active, cur.data);
+  else if (reset) queueSel();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else keepCurrent(); });
+addEventListener('pageshow', e => { if (e.persisted) keepCurrent(); });
+setInterval(keepCurrent, 60 * 1000);
 
 /* ---------- installable app ---------- */
 // Works on a real web address only; a file opened from disk or a preview has no service worker.
@@ -1560,6 +1565,40 @@ function userPick(i, jump){
   if (jump) $('#hero').scrollIntoView({block:'start', behavior: RM.matches ? 'auto' : 'smooth'});
 }
 function syncCross(){ setCross(null); }
+// Scrubbing that is safe under a scrolling finger. On a phone, a touch that lands on the time track or
+// on a chart is usually the start of a page scroll, so a touch picks an hour only when it is a tap or
+// a clear sideways drag; anything that heads up or down is left to the page.
+function bindScrub(node, at, hover){
+  let down = false, t = null;
+  node.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch'){ t = {id:e.pointerId, x:e.clientX, y:e.clientY, on:false}; return; }
+    if (e.button) return;
+    down = true;
+    try { node.setPointerCapture(e.pointerId); } catch (err) {}
+    userPick(at(e));
+  });
+  node.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch'){
+      if (!t || t.id !== e.pointerId) return;
+      if (!t.on){
+        const dx = Math.abs(e.clientX - t.x), dy = Math.abs(e.clientY - t.y);
+        if (dy > 10 && dy >= dx){ t = null; return; }
+        if (dx < 8 || dx < dy * 1.3) return;
+        t.on = true;
+        try { node.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      userPick(at(e));
+      return;
+    }
+    if (down) userPick(at(e)); else if (hover) hover(at(e));
+  });
+  const end = () => { down = false; t = null; };
+  node.addEventListener('pointerup', end);
+  node.addEventListener('pointercancel', end);
+  node.addEventListener('click', e => userPick(at(e)));          // a real tap; a scroll never ends in one
+  if (hover) node.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'){ down = false; hover(null); } });
+}
+function backToNow(){ setPlaying(false); selKey = null; queueSel(); }
 
 /* ---------- the living sea ---------- */
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1948,11 +1987,16 @@ function initStage(){
   $('#verdict').append(el('div', {class:'ring'}, ring, el('b', {id:'ring-n', class:'num', dir:'ltr'})),
     el('div', {class:'verdict-text'}, el('p', {class:'verdict-word', id:'verdict-word'}), el('p', {class:'verdict-sub', id:'verdict-sub'}), el('ul', {class:'whys', id:'whys'})));
   initCompass();
-  const sc = $('#scrub');
-  sc.addEventListener('input', () => userPick(+sc.value));
+  const sc = $('#scrub'), track = $('.scrub-track');
+  sc.addEventListener('input', () => userPick(+sc.value));     // keyboard; pointers go through the track below
+  bindScrub(track, e => {
+    const r = track.getBoundingClientRect(), n = cur ? cur.data.time.length : 1;
+    return Math.round((e.clientX - r.left - 7) / Math.max(1, r.width - 14) * (n - 1));
+  });
+  track.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') sc.focus({preventScroll:true}); });
   $('#btn-back').addEventListener('click', () => userPick(curI() - 1));
   $('#btn-fwd').addEventListener('click', () => userPick(curI() + 1));
-  $('#btn-now').addEventListener('click', () => { setPlaying(false); selKey = null; queueSel(); });
+  $('#btn-now').addEventListener('click', backToNow);
   $('#btn-play').addEventListener('click', () => setPlaying(!playT));
   $('#btn-share').addEventListener('click', share);
   $('#heat').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) userPick(+b.dataset.i, true); });
@@ -2236,7 +2280,10 @@ function renderSel(){
   const sc = $('#scrub');
   if (+sc.value !== i) sc.value = i;
   sc.setAttribute('aria-valuetext', whenText(i));
-  $('#btn-now').disabled = !selKey;
+  const nb = $('#btn-now');                      // loud while another hour is on show, quiet when we already follow the clock
+  nb.disabled = !selKey;
+  nb.classList.toggle('primary', !!selKey);
+  nb.textContent = selKey ? 'חזרה לעכשיו' : 'עכשיו';
   for (const b of document.querySelectorAll('.sport')){
     const r = rate(d, i, cur.beach, b.dataset.sport);
     b.firstChild.textContent = r ? r.score : '—';
