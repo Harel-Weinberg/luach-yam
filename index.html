@@ -2321,6 +2321,7 @@ async function preloadOthers(){
     renderRank();
   }
   renderRank();
+  if (cur) windmap.setTime(cur.data.time[curI()], curI());     // the other beaches' own numbers are in now
 }
 
 /* ---------- numbers for the chosen hour ---------- */
@@ -2780,9 +2781,10 @@ const windmap = (() => {
     const when = $('#wm-when'); when.textContent = '';
     if (tKey) when.append(el('span', null, whenNodes(selI)));
     for (const m of marks.children){
-      const b = byId(m.dataset.id), d = b.id === active ? cur.data : null;
+      // a beach shows its own forecast (the sea point in front of it) when that is loaded; the grid fills in otherwise
+      const b = byId(m.dataset.id), d = b.id === active ? cur.data : mem.get(b.id), di = d && !!d.demo === demo && tKey ? timeIndex(d, tKey) : -1;
       let s = null, from = null;
-      if (d && d.wind[selI] != null){ s = d.wind[selI]; from = d.wdir[selI]; }
+      if (di >= 0 && d.wind[di] != null){ s = d.wind[di]; from = d.wdir[di]; }
       else if (grid && tIdx >= 0){ const [u, v] = sample(b.lon, b.lat); s = Math.hypot(u, v); from = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360; }
       m.firstChild.textContent = s == null ? '–' : r0(s);
       m.setAttribute('aria-label', b.name + (s == null ? '' : ': ' + r0(s) + ' קשר' + (from != null ? ', רוח ' + W8[idx8(from)] : '')));
