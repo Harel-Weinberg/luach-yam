@@ -310,6 +310,35 @@ main.busy{opacity:.6}
 .mapbox iframe{display:block;width:100%;height:380px;border:0}
 .mapbox p{font-size:13px;color:var(--ink-2);margin-top:8px;max-width:44ch}
 
+/* my rules, the camera button, model agreement */
+.rulesline{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-2)}
+.linkbtn{font:600 13px var(--font-body);color:var(--link);background:none;border:0;padding:8px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.hero-cam{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(3,14,26,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;text-decoration:none}
+.hero-cam::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff5a5a}
+.mrow{padding:8px 0;border-bottom:1px solid var(--line)}
+.mt{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.mlab{font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;border:2px solid var(--line)}
+.mlab.a0{border-color:var(--good)} .mlab.a1{border-color:var(--warn)} .mlab.a2{border-color:var(--crit)}
+.mvals{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;align-items:baseline}
+.mvals b{font:700 22px/1 var(--font-display);letter-spacing:.5px}
+.mvals .main{font-weight:700}
+
+/* wind map */
+.wm{position:relative;width:100%;max-width:412px;aspect-ratio:.644;margin:10px auto 0;border-radius:14px;overflow:hidden;background:#07253b;direction:ltr}
+.wm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wm-marks{position:absolute;inset:0;direction:rtl}
+.mk{position:absolute;transform:translate(calc(-100% + 14px),-50%);display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer;color:#fff;font:600 12.5px var(--font-body);white-space:nowrap}
+.mk b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0b1e2d;border:2px solid #ffb347;font:700 17px/1 var(--font-display);letter-spacing:.3px;padding-top:2px}
+.mk span{background:rgba(3,14,26,.62);border-radius:6px;padding:1px 6px}
+.mk[aria-current="true"] b{background:#ffb347;color:#0b1e2d;border-color:#fff}
+.wm-msg{position:absolute;inset:auto 10px 10px 10px;background:rgba(3,14,26,.85);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;direction:rtl;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wm-ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.wm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:8px;align-items:center;background:#07253b;color:#fff;border-radius:10px;padding:7px 10px}
+.wm-legend span{display:inline-flex;align-items:center}
+.wm-legend i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-inline-end:5px}
+.wm-legend .muted{color:#b9cad6}
+
 /* error */
 .error{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .error .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -334,6 +363,10 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
 .picker input{width:20px;height:20px;accent-color:var(--ink);flex:none}
 .picker .actions{display:flex;gap:8px;justify-content:flex-start;padding:12px 16px;border-top:1px solid var(--line)}
 .picker .msg{font-size:12.5px;color:var(--crit);padding:0 16px}
+.rules label{display:grid;grid-template-columns:1fr 84px 44px;align-items:center;gap:8px;min-height:46px}
+.rules input{width:84px;height:38px;border:1px solid var(--axis);border-radius:8px;background:var(--surface);color:var(--ink);font:600 16px var(--font-body);text-align:center}
+.rules .ru{font-size:12.5px;color:var(--ink-2)}
+.rules .actions{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -378,7 +411,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
         <canvas id="scene" aria-hidden="true"></canvas>
         <div class="hero-top">
           <div class="hero-title"><h2 id="hero-beach"></h2><p id="hero-when"></p></div>
-          <p id="hero-sky" class="hero-sky"></p>
+          <div class="hero-side"><p id="hero-sky" class="hero-sky"></p><a id="hero-cam" class="hero-cam" target="_blank" rel="noopener" hidden>מצלמה חיה</a></div>
         </div>
         <div id="hero-nums" class="hero-nums"></div>
       </div>
@@ -389,7 +422,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
         </div>
         <div id="scrub-days" class="scrub-days" aria-hidden="true"></div>
         <div class="scrub-ctl">
-          <button id="btn-play" class="btn small" type="button" aria-pressed="false"></button>
+          <button id="btn-play" class="btn small playbtn" type="button" aria-pressed="false"></button>
           <div class="steps">
             <button id="btn-back" class="btn small icon" type="button" aria-label="שעה אחורה" title="שעה אחורה"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
             <button id="btn-fwd" class="btn small icon" type="button" aria-label="שעה קדימה" title="שעה קדימה"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -398,9 +431,15 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
         </div>
       </div>
       <div id="sports" class="sports" role="group" aria-label="הציון של כל ספורט בשעה שנבחרה"></div>
+      <div class="rulesline"><span>הציון נגזר רק מהכללים שקבעת.</span><button id="btn-rules" class="linkbtn" type="button">הכללים שלי</button></div>
     </section>
 
     <section id="verdict" class="card verdict"></section>
+
+    <section class="card" id="swell-card">
+      <h2>סוול בדרך</h2>
+      <div id="swell"></div>
+    </section>
 
     <section class="card" id="windows-card">
       <h2 id="windows-title">מתי כדאי</h2>
@@ -427,6 +466,31 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
         <div id="rank" class="rank"></div>
       </section>
     </div>
+
+    <section class="card" id="wind-card">
+      <div class="map-head"><h2>מפת הרוח</h2><span id="wm-when" class="muted" style="font-size:13px"></span></div>
+      <div id="wm" class="wm">
+        <canvas id="wm-base" aria-hidden="true"></canvas>
+        <canvas id="wm-flow" aria-hidden="true"></canvas>
+        <div id="wm-marks" class="wm-marks"></div>
+        <p id="wm-msg" class="wm-msg" hidden></p>
+      </div>
+      <div class="wm-ctl">
+        <button id="wm-play" class="btn small playbtn" type="button" aria-pressed="false"></button>
+        <div class="steps">
+          <button id="wm-back" class="btn small" type="button" dir="rtl" aria-label="שלוש שעות אחורה"><span class="num" dir="ltr">−3</span>&nbsp;ש׳</button>
+          <button id="wm-fwd" class="btn small" type="button" dir="rtl" aria-label="שלוש שעות קדימה"><span class="num" dir="ltr">+3</span>&nbsp;ש׳</button>
+        </div>
+        <button id="wm-now" class="btn small" type="button">עכשיו</button>
+      </div>
+      <div id="wm-legend" class="wm-legend"></div>
+      <p class="tablenote">הקווים זזים לאן שהרוח נושבת, וככל שהצבע חם יותר הרוח חזקה יותר. המספר על כל חוף הוא הרוח בקשרים. המפה עוקבת אחרי השעה שנבחרה, עד שבוע קדימה, לפי ECMWF. קו החוף מצויר בקירוב.</p>
+    </section>
+
+    <section class="card" id="models-card">
+      <h2>האם המודלים מסכימים</h2>
+      <div id="models"></div>
+    </section>
 
     <section id="now" class="card"></section>
 
@@ -476,20 +540,29 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
   <footer>
     <p id="horizon"></p>
     <p>מה מוצג: גובה הגל הוא חצי מהגובה שהמודל נותן לים הפתוח מול החוף, בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
-    <p>הציון (0 עד 100) הוא כלל אצבע לכל שעה ולכל ספורט. ציון 50 ומעלה אומר שהשעה עומדת בכללים האלה, והתגיות ברשימת הימים מופיעות כשיש לפחות 3 שעות אור כאלה:</p>
-    <ul>
-      <li>גלים: גל <span class="num" dir="ltr">30–130</span> ס״מ שנע לכיוון החוף, פריוד 6 שניות ומעלה, רוח חלשה או אוף-שור</li>
-      <li>סאפ: רוח עד 8 קשר (עד 5 כשהיא אוף-שור) וגל עד 20 ס״מ</li>
-      <li>קייט: רוח <span class="num" dir="ltr">10–30</span> קשר</li>
-      <li>גלישת רוח: רוח <span class="num" dir="ltr">8–35</span> קשר</li>
-      <li>רוח אוף-שור בקייט ובגלישת רוח מקבלת משולש אזהרה, והציון שלה לא עולה על ״סביר״</li>
-      <li>שעה שיש בה סופת רעמים בתחזית לא מקבלת יותר מ״חלש״ באף ספורט</li>
-    </ul>
+    <p>הציון (0 עד 100) נגזר רק מהכללים שקבעת. ציון 50 ומעלה אומר שהשעה עומדת בהם, והתגיות ברשימת הימים מופיעות כשיש לפחות 3 שעות אור כאלה. <button id="btn-rules2" class="linkbtn" type="button">לשינוי הכללים</button></p>
+    <ul id="rules-list"></ul>
     <p>הים המצויר למעלה הוא איור שנבנה מהמספרים של התחזית: גובה השמש והכיוון שלה, העננים, גובה הגל, הפריוד והרוח. הוא לא צילום של החוף, ובשביל זה יש את קישור המצלמה.</p>
     <p>זו תחזית מודל גולמית, ומיום 8 ואילך היא מגמה בלבד. היא לא מחליפה שיקול דעת, דגל מציל או התרעות של השירות המטאורולוגי.</p>
     <p>נתונים: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> ‏(CC BY 4.0), על בסיס המודלים של ECMWF.</p>
   </footer>
 </div>
+
+<dialog id="rules" aria-labelledby="rules-title">
+  <form class="picker rules" id="rules-form">
+    <header>
+      <h2 id="rules-title">הכללים שלי</h2>
+      <p class="muted">אתה קובע מתי שעה מתאימה לכל ספורט. גובה הגל הוא במדידה שלך, כמו שהוא מוצג באתר.</p>
+    </header>
+    <div class="list" id="rules-fields"></div>
+    <p class="msg" id="rules-msg" hidden></p>
+    <div class="actions">
+      <button class="btn primary" type="submit">שמירה</button>
+      <button class="btn" type="button" id="rules-cancel">ביטול</button>
+      <button class="btn" type="button" id="rules-reset">איפוס לברירת המחדל</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="picker" aria-labelledby="picker-title">
   <form class="picker" id="picker-form" method="dialog">
@@ -882,11 +955,14 @@ function hourFlags(d, i, beach){
   if (w == null) return {};
   const rel = d.wdir[i] != null ? shore(d.wdir[i], beach.face) : 'side';
   const away = d.wavedir[i] != null && shore(d.wavedir[i], beach.face) === 'off';   // waves heading out to sea
+  // checked on the rounded numbers the page shows: wave in cm as the rider measures it, wind in knots
+  const h = hs == null ? null : +cm(hs), wd = Math.round(w), R = rules;
+  const calm = sp => h == null || h <= R[sp].waveMax;
   return {
-    surf: hs != null && hs >= 0.5 && hs <= 2.5 && per != null && per >= 6 && !away && (w < 12 || (rel === 'off' && w < 20)),
-    sup: w <= 8 && (rel !== 'off' || w <= 5) && (hs == null ? !d.marine : hs <= 0.4),
-    kite: w >= 10 && w <= 30,
-    windsurf: w >= 8 && w <= 35,
+    surf: h != null && h >= R.surf.waveMin && h <= R.surf.waveMax && per != null && Math.round(per) >= R.surf.perMin && !away && wd <= (rel === 'off' ? R.surf.windMaxOff : R.surf.windMax),
+    sup: wd <= (rel === 'off' ? R.sup.windMax * .625 : R.sup.windMax) && (h == null ? !d.marine : h <= R.sup.waveMax),
+    kite: wd >= R.kite.windMin && wd <= R.kite.windMax && calm('kite'),
+    windsurf: wd >= R.windsurf.windMin && wd <= R.windsurf.windMax && calm('windsurf'),
     off: rel === 'off'
   };
 }
@@ -1448,7 +1524,7 @@ function curve(x, pts){          // straight lines through [x, y] points, flat o
   if (x <= pts[0][0]) return pts[0][1];
   for (let k = 1; k < pts.length; k++) if (x <= pts[k][0]){
     const a = pts[k - 1], b = pts[k];
-    return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+    return b[0] <= a[0] ? b[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
   }
   return pts[pts.length - 1][1];
 }
@@ -1459,39 +1535,47 @@ function isLight(d, i){
 function rate(d, i, beach, sp){
   const w = d.wind[i];
   if (w == null) return null;
-  const f = hourFlags(d, i, beach);
+  const f = hourFlags(d, i, beach), R = rules[sp];
   const rel = d.wdir[i] != null ? shore(d.wdir[i], beach.face) : 'side';
   const hs = d.wave[i], per = d.wper[i], g = d.gust[i];
+  // h: the wave as the rider measures it, in cm. hd and wd: the rounded numbers the page shows; the rules are checked on those.
+  const h = hs == null ? null : hs * 100 * WAVE_SCALE, hd = hs == null ? null : +cm(hs), wd = Math.round(w);
   const r = {rel, w, g, hs, per, flag: !!f[sp]};
   let s;
   if (sp === 'surf'){
     if (hs == null) return null;
     r.away = d.wavedir[i] != null && shore(d.wavedir[i], beach.face) === 'off';
-    r.okSize = hs >= 0.5 && hs <= 2.5;
-    r.okPer = per != null && per >= 6;
-    r.okWind = w < 12 || (rel === 'off' && w < 20);
-    const S = curve(hs, [[.25, 0], [.5, .5], [1, 1], [2, 1], [2.5, .5], [3.5, .1]]);
-    const P = per == null ? .3 : curve(per, [[3, 0], [6, .5], [9, 1]]);
-    const W = rel === 'off' ? curve(w, [[10, 1], [20, .5], [30, .1]]) : curve(w, [[4, 1], [12, .5], [20, .1]]);
+    r.small = hd < R.waveMin;
+    r.okSize = hd >= R.waveMin && hd <= R.waveMax;
+    r.okPer = per != null && Math.round(per) >= R.perMin;
+    r.lim = rel === 'off' ? R.windMaxOff : R.windMax;
+    r.okWind = wd <= r.lim;
+    const mid = (R.waveMin + R.waveMax) / 2;
+    const S = curve(h, [[R.waveMin * .5, 0], [R.waveMin, .5], [Math.min(R.waveMin * 2, mid), 1], [Math.max(R.waveMax * .75, mid), 1], [R.waveMax, .5], [R.waveMax * 1.4, .1]]);
+    const P = per == null ? .3 : curve(per, [[R.perMin - 3, 0], [R.perMin, .5], [R.perMin + 3, 1]]);
+    const W = curve(w, [[r.lim / 3, 1], [r.lim, .5], [r.lim * 1.7, .1]]);
     s = 100 * (.6 * Math.min(S, P, W) + .4 * (S + P + W) / 3);
     if (r.away) s = Math.min(s, 8);
   } else if (sp === 'sup'){
     if (hs == null && d.marine) return null;
-    r.okWind = w <= 8 && (rel !== 'off' || w <= 5);
-    r.okSize = hs == null || hs <= 0.4;
-    const W = rel === 'off' ? curve(w, [[2, 1], [5, .5], [10, .1]]) : curve(w, [[3, 1], [8, .5], [14, .1]]);
-    const S = hs == null ? 1 : curve(hs, [[.15, 1], [.4, .5], [.8, .1]]);
+    r.lim = rel === 'off' ? R.windMax * .625 : R.windMax;
+    r.okWind = wd <= r.lim;
+    r.okSize = hd == null || hd <= R.waveMax;
+    const W = curve(w, [[r.lim * .375, 1], [r.lim, .5], [r.lim * 1.75, .1]]);
+    const S = h == null ? 1 : curve(h, [[R.waveMax * .4, 1], [R.waveMax, .5], [R.waveMax * 2, .1]]);
     s = 100 * (.6 * Math.min(W, S) + .4 * (W + S) / 2);
   } else {
-    const kite = sp === 'kite';
-    r.lo = kite ? 10 : 8; r.hi = kite ? 30 : 35;
-    r.okWind = w >= r.lo && w <= r.hi;
-    const W = kite ? curve(w, [[5, 0], [10, .5], [14, .75], [18, .95], [20, 1], [25, 1], [30, .5], [38, .1]])
-                   : curve(w, [[4, 0], [8, .5], [12, .72], [16, .9], [19, 1], [27, 1], [35, .5], [42, .1]]);
+    r.lo = R.windMin; r.hi = R.windMax; r.waveMax = R.waveMax;
+    r.okWind = wd >= r.lo && wd <= r.hi;
+    r.okSize = hd == null || hd <= R.waveMax;                      // waves make wind sports hard: the rider's own limit
+    const mid = (r.lo + r.hi) / 2;
+    const W = curve(w, [[r.lo / 2, 0], [r.lo, .5], [Math.min(r.lo + 9, mid), 1], [Math.max(r.hi - 5, mid), 1], [r.hi, .5], [r.hi + 8, .1]]);
     r.gusty = g != null && w > 0 && g / w > 1.6;
     const G = g != null && w > 0 ? curve(g / w, [[1.2, 1], [1.5, .75], [2, .45]]) : .85;
     const D = rel === 'off' ? .62 : rel === 'on' ? .93 : 1;      // offshore wind never scores above "סביר"
-    s = 100 * W * (.7 + .3 * G) * D;
+    const V = h == null ? 1 : curve(h, [[R.waveMax * .5, 1], [R.waveMax, .5], [R.waveMax * 1.6, .1]]);
+    const Wg = W * (.7 + .3 * G) * D;
+    s = 100 * (.6 * Math.min(Wg, V) + .4 * (Wg + V) / 2);
   }
   s = r.flag ? Math.max(50, s) : Math.min(49, s);
   r.storm = wxKind(d, i, true) === 'storm';
@@ -1503,23 +1587,24 @@ function rate(d, i, beach, sp){
 function reasons(d, i, beach, sp, r){
   const out = [], add = (k, ...nodes) => out.push({k, nodes});
   const kn = () => [num(r0(r.w)), ' קשר'];
+  const lim = v => ['. הגבול שלך ', num(r0(v))];
   if (sp === 'surf'){
     if (r.away) add('bad', 'הגל מתרחק מהחוף ולא נשבר עליו');
-    else if (r.hs < 0.5) add('bad', 'גל קטן מדי, ', num(cm(r.hs)), ' ס״מ');
-    else if (r.hs > 2.5) add('bad', 'גל גדול מדי, ', num(cm(r.hs)), ' ס״מ');
+    else if (r.small) add('bad', 'גל קטן מדי, ', num(cm(r.hs)), ' ס״מ');
+    else if (!r.okSize) add('bad', 'גל גדול מדי, ', num(cm(r.hs)), ' ס״מ');
     else add('ok', 'גל ', num(cm(r.hs)), ' ס״מ');
-    if (r.per != null) add(r.okPer ? 'ok' : 'bad', r.okPer ? 'פריוד ' : 'פריוד קצר, ', num(r.okPer ? r0(r.per) : f1(r.per)), ' שניות');
-    if (r.okWind) add('ok', r.rel === 'off' ? 'רוח אוף-שור שמחליקה את הגל, ' : 'רוח חלשה, ', kn());
-    else add('bad', 'רוח ', kn(), ' ' + REL_HE[r.rel] + ', מבלגנת את הגל');
+    if (r.per != null) add(r.okPer ? 'ok' : 'bad', r.okPer ? 'פריוד ' : 'פריוד קצר, ', num(r0(r.per)), ' שניות');
+    if (r.okWind) add('ok', r.rel === 'off' ? 'רוח אוף-שור, ' : 'רוח חלשה מספיק, ', kn());
+    else add('bad', 'רוח חזקה מדי לגלים, ', kn(), ' ' + REL_HE[r.rel], lim(r.lim));
   } else if (sp === 'sup'){
     if (r.okWind) add('ok', 'רוח חלשה, ', kn());
-    else if (r.rel === 'off' && r.w <= 8) add('bad', 'רוח אוף-שור של ', kn(), ', דוחפת אל הים');
-    else add('bad', 'רוח ', kn(), ', קשה לחתור');
+    else add('bad', r.rel === 'off' ? 'רוח אוף-שור חזקה מדי, ' : 'רוח חזקה מדי, ', kn(), lim(r.lim));
     if (r.hs != null) add(r.okSize ? 'ok' : 'bad', r.okSize ? 'ים שקט, גל ' : 'גלי מדי לסאפ, גל ', num(cm(r.hs)), ' ס״מ');
   } else {
-    if (r.w < r.lo) add('bad', 'רוח חלשה מדי, ', kn(), '. צריך לפחות ', num(r.lo));
-    else if (r.w > r.hi) add('bad', 'רוח חזקה מדי, ', kn());
+    if (Math.round(r.w) < r.lo) add('bad', 'רוח חלשה מדי, ', kn(), '. צריך לפחות ', num(r.lo));
+    else if (!r.okWind) add('bad', 'רוח חזקה מדי, ', kn(), lim(r.hi));
     else add('ok', 'רוח ', kn(), d.wdir[i] != null ? ' ' + W8[idx8(d.wdir[i])] : '');
+    if (r.hs != null) add(r.okSize ? 'ok' : 'bad', r.okSize ? 'גל ' : 'גלי מדי, גל ', num(cm(r.hs)), ' ס״מ', r.okSize ? '' : lim(r.waveMax));
     if (r.g != null) add(r.gusty ? 'warn' : 'ok', r.gusty ? 'משבי: עד ' : 'משבים עד ', num(r0(r.g)), ' קשר');
     if (r.rel === 'off') add('warn', 'אוף-שור: הרוח דוחפת אל הים');
     else add('ok', r.rel === 'on' ? 'און-שור, הרוח באה מהים' : 'סייד-שור, לאורך החוף');
@@ -1918,11 +2003,12 @@ function setPlaying(on){
       selectIdx(i + 1);
     }, 120);
   }
-  const b = $('#btn-play');
-  b.setAttribute('aria-pressed', String(!!playT));
-  b.textContent = '';
-  b.append(playIcon(!!playT), playT ? 'עצור' : 'נגן');
-  b.setAttribute('aria-label', playT ? 'עצור את הניגון' : 'נגן את התחזית שעה אחרי שעה');
+  for (const b of document.querySelectorAll('.playbtn')){
+    b.setAttribute('aria-pressed', String(!!playT));
+    b.textContent = '';
+    b.append(playIcon(!!playT), playT ? 'עצור' : 'נגן');
+    b.setAttribute('aria-label', playT ? 'עצור את הניגון' : 'נגן את התחזית שעה אחרי שעה');
+  }
 }
 function renderHero(i){
   const {beach, data:d} = cur;
@@ -1933,6 +2019,9 @@ function renderHero(i){
   sky.hidden = !kind && d.temp[i] == null;
   if (kind) sky.append(wxIcon(kind), WX_HE[kind]);
   if (d.temp[i] != null) sky.append(kind ? ' · ' : '', num(r0(d.temp[i]) + '°'));
+  const camA = $('#hero-cam');
+  camA.hidden = !beach.cam;
+  if (beach.cam){ camA.href = beach.cam[0]; camA.title = (beach.cam[2] ? 'המצלמה הקרובה ביותר: ' + beach.cam[2] + ', ' : '') + 'באתר ' + beach.cam[1]; }
   const box = $('#hero-nums'); box.textContent = '';
   const wdir = d.wdir[i], hs = d.wave[i], wd = d.wavedir[i];
   box.append(el('div', {class:'hn wind'},
@@ -2290,6 +2379,7 @@ function renderSel(){
     b.setAttribute('aria-label', SPORT_HE[b.dataset.sport] + ': ' + (r ? VERDICT[levelOf(r.score)] + ', ציון ' + r.score : 'אין ציון'));
   }
   renderVerdict(i); renderCompass(i); renderRank(); renderNow(); markHeat(i);
+  renderModels(i); windmap.setTime(d.time[i], i);
   crossIdx = null;
   for (const c of charts) c.cross(selKey ? i : null);
   renderReadout(selKey ? i : null);
@@ -2298,7 +2388,8 @@ function renderStage(){
   scene.resize();
   const sc = $('#scrub');
   sc.max = cur.data.time.length - 1;
-  drawStrip(); renderWindows(); renderHeat(); renderSel(); renderMap();
+  drawStrip(); renderWindows(); renderHeat(); renderSwell(); renderRules(); windmap.layout(); renderSel(); renderMap();
+  clearTimeout(xmT); xmT = setTimeout(() => loadModels(active), 900);
   clearTimeout(preT);
   preT = setTimeout(preloadOthers, 350);
 }
@@ -2349,8 +2440,411 @@ async function share(){
   catch (e) { toast('לא הצלחתי להעתיק מכאן.'); }
 }
 
+/* ---------- my rules: the limits are the rider's, not mine ---------- */
+// Every "suitable / not suitable" on the page comes from these numbers. They are checked against the
+// rounded values the page shows (wave in cm as the rider measures it, wind in knots).
+const RULE_DEF = {
+  surf:{waveMin:30, waveMax:130, perMin:6, windMax:12, windMaxOff:16},
+  sup:{windMax:8, waveMax:20},
+  kite:{windMin:10, windMax:30, waveMax:60},
+  windsurf:{windMin:8, windMax:35, waveMax:60},
+  swell:{min:60}
+};
+const WIND_SPORT = [['windMin', 'רוח מינימלית', 'קשר'], ['windMax', 'רוח מקסימלית', 'קשר'], ['waveMax', 'גל מקסימלי', 'ס״מ']];
+const RULE_UI = [
+  ['surf', 'גלישת גלים', [['waveMin', 'גל מינימלי', 'ס״מ'], ['waveMax', 'גל מקסימלי', 'ס״מ'], ['perMin', 'פריוד מינימלי', 'שניות'], ['windMax', 'רוח מקסימלית', 'קשר'], ['windMaxOff', 'רוח מקסימלית כשהיא אוף-שור', 'קשר']]],
+  ['sup', 'סאפ', [['windMax', 'רוח מקסימלית', 'קשר'], ['waveMax', 'גל מקסימלי', 'ס״מ']]],
+  ['kite', 'קייט', WIND_SPORT],
+  ['windsurf', 'גלישת רוח', WIND_SPORT],
+  ['swell', 'סוול', [['min', 'להציג סוול מגובה גל של', 'ס״מ']]]
+];
+function cleanRules(src){
+  const out = {};
+  for (const g in RULE_DEF){
+    out[g] = {};
+    for (const k in RULE_DEF[g]){
+      const v = src && src[g] ? Number(src[g][k]) : NaN;
+      out[g][k] = Number.isFinite(v) && v >= 0 && v <= 500 ? v : RULE_DEF[g][k];
+    }
+  }
+  return out;
+}
+let rules = cleanRules(LS.get('rules1', null));
+function rulesProblem(r){
+  if (r.surf.waveMin >= r.surf.waveMax) return 'בגלישת גלים הגל המינימלי צריך להיות קטן מהמקסימלי.';
+  if (r.kite.windMin >= r.kite.windMax) return 'בקייט הרוח המינימלית צריכה להיות קטנה מהמקסימלית.';
+  if (r.windsurf.windMin >= r.windsurf.windMax) return 'בגלישת רוח הרוח המינימלית צריכה להיות קטנה מהמקסימלית.';
+  return null;
+}
+function openRules(){
+  const list = $('#rules-fields');
+  list.textContent = '';
+  for (const [g, title, fields] of RULE_UI){
+    list.append(el('h3', {text:title}));
+    for (const [k, label, unit] of fields) list.append(el('label', null,
+      el('span', {class:'rl', text:label}),
+      el('input', {type:'number', inputmode:'decimal', min:'0', max:'500', step:'1', 'data-g':g, 'data-k':k, value:String(rules[g][k]), dir:'ltr'}),
+      el('span', {class:'ru', text:unit})));
+  }
+  $('#rules-msg').hidden = true;
+  const dlg = $('#rules');
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function closeRules(){ const dlg = $('#rules'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+function applyRules(next){
+  rules = next; LS.set('rules1', rules);
+  closeRules();
+  if (cur) show(active, cur.data); else renderRules();
+}
+function renderRules(){
+  const ul = $('#rules-list'), R = rules;
+  ul.textContent = '';
+  const li = (...n) => ul.append(el('li', null, n));
+  li('גלים: גל ', num(R.surf.waveMin + '–' + R.surf.waveMax), ' ס״מ שנע לכיוון החוף, פריוד ', num(R.surf.perMin), ' שניות ומעלה, רוח עד ', num(R.surf.windMax), ' קשר (עד ', num(R.surf.windMaxOff), ' כשהיא אוף-שור)');
+  li('סאפ: רוח עד ', num(R.sup.windMax), ' קשר (עד ', num(r0(R.sup.windMax * .625)), ' כשהיא אוף-שור) וגל עד ', num(R.sup.waveMax), ' ס״מ');
+  li('קייט: רוח ', num(R.kite.windMin + '–' + R.kite.windMax), ' קשר וגל עד ', num(R.kite.waveMax), ' ס״מ');
+  li('גלישת רוח: רוח ', num(R.windsurf.windMin + '–' + R.windsurf.windMax), ' קשר וגל עד ', num(R.windsurf.waveMax), ' ס״מ');
+  li('רוח אוף-שור בקייט ובגלישת רוח מקבלת משולש אזהרה, והציון שלה לא עולה על ״סביר״');
+  li('שעה שיש בה סופת רעמים בתחזית לא מקבלת יותר מ״חלש״ באף ספורט');
+}
+function initRules(){
+  $('#btn-rules').addEventListener('click', openRules);
+  $('#btn-rules2').addEventListener('click', openRules);
+  $('#rules-cancel').addEventListener('click', closeRules);
+  $('#rules-reset').addEventListener('click', () => applyRules(cleanRules(null)));
+  $('#rules-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const next = cleanRules(rules);
+    for (const inp of document.querySelectorAll('#rules-fields input')){
+      const v = Number(inp.value);
+      if (inp.value.trim() !== '' && Number.isFinite(v) && v >= 0 && v <= 500) next[inp.dataset.g][inp.dataset.k] = v;
+    }
+    const bad = rulesProblem(next), msg = $('#rules-msg');
+    msg.hidden = !bad;
+    if (bad){ msg.textContent = bad; return; }
+    applyRules(next);
+  });
+  renderRules();
+}
+
+/* ---------- swell on the way ---------- */
+function partOfDay(i){ const h = +cur.data.time[i].slice(11, 13); return h < 5 ? 'בלילה' : h < 11 ? 'בבוקר' : h < 16 ? 'בצהריים' : h < 20 ? 'בערב' : 'בלילה'; }
+function dayNodes(i){
+  const key = cur.data.time[i].slice(0, 10), day = dayOfIdx(i), wd = weekdayOf(key);
+  return day.di === 0 ? ['היום'] : day.di === 1 ? ['מחר'] : [(wd === 6 ? 'שבת ' : 'יום ' + WEEK[wd] + ' '), num(dm(key))];
+}
+function findSwells(){
+  const d = cur.data, T = rules.swell.min, raw = [];
+  let ev = null;
+  for (let i = cur.ni; i < d.time.length; i++){
+    const hs = d.wave[i];
+    const up = hs != null && +cm(hs) >= T && !(d.wavedir[i] != null && shore(d.wavedir[i], cur.beach.face) === 'off');
+    if (up){
+      if (!ev) ev = {i0:i, i1:i, peak:i, now: i === cur.ni};
+      ev.i1 = i;
+      if (d.wave[i] > d.wave[ev.peak]) ev.peak = i;
+    } else if (ev){ raw.push(ev); ev = null; }
+  }
+  if (ev){ ev.open = true; raw.push(ev); }
+  const out = [];
+  for (const e of raw){                                  // a dip of a few hours does not split one swell in two
+    const p = out[out.length - 1];
+    if (p && e.i0 - p.i1 <= 6){ p.i1 = e.i1; p.open = e.open; if (d.wave[e.peak] > d.wave[p.peak]) p.peak = e.peak; }
+    else out.push(e);
+  }
+  return out.filter(e => e.i1 - e.i0 >= 2);
+}
+// how many of the models that reach this swell also show it
+function swellAgree(e){
+  const x = xm.get(active);
+  if (!x || !x.wave.length) return null;
+  const d = cur.data, T = rules.swell.min;
+  let have = 1, yes = 1;                                   // the main model shows it by definition
+  for (const m of x.wave){
+    let top = null;
+    for (let i = e.i0; i <= e.i1; i++){ const v = m.map.get(d.time[i]); if (v != null && (top == null || v > top)) top = v; }
+    if (top == null) continue;
+    have++;
+    if (+cm(top) >= T * .8) yes++;
+  }
+  return have > 1 ? {have, yes} : null;
+}
+function renderSwell(){
+  if (!cur) return;
+  const d = cur.data, box = $('#swell'), list = d.marine ? findSwells() : [];
+  box.textContent = '';
+  if (!d.marine){ box.append(el('p', {class:'empty', text:'אין נתוני גלים לחוף הזה.'})); return; }
+  if (!list.length){
+    box.append(el('p', {class:'empty', text:'ב-' + cur.days.length + ' הימים הקרובים התחזית לא מראה כאן גל של ' + rules.swell.min + ' ס״מ ומעלה.'}));
+  } else {
+    const wrap = el('div', {class:'wins'});
+    for (const e of list.slice(0, 4)){
+      const lead = dayOfIdx(e.i0).di, key = d.time[e.peak].slice(0, 10), ag = swellAgree(e);
+      const conf = lead <= 2 ? 'ביטחון גבוה' : lead <= 6 ? 'ביטחון בינוני' : 'מגמה בלבד';
+      wrap.append(el('button', {class:'win', type:'button', onclick: () => { openDays.add(key); userPick(e.peak, true); }},
+        el('span', {class:'w1'}, e.now ? 'סוול בים עכשיו' : ['נכנס ', dayNodes(e.i0), ' ' + partOfDay(e.i0)]),
+        el('span', {class:'w2'}, 'שיא ', dayNodes(e.peak), ' ב-', num(d.time[e.peak].slice(11, 16)),
+          d.wper[e.peak] != null ? [', פריוד ', num(r0(d.wper[e.peak]))] : '',
+          e.open ? ' · נמשך עד סוף התחזית' : [' · יורד ', dayNodes(e.i1), ' ' + partOfDay(e.i1)],
+          ' · ' + conf, ag ? [' · ', num(ag.yes), ' מתוך ', num(ag.have), ' מודלים מראים אותו'] : ''),
+        el('span', {class:'sc'}, el('b', null, num(cm(d.wave[e.peak]))), 'ס״מ')));
+    }
+    box.append(wrap);
+  }
+  box.append(el('p', {class:'tablenote', text:'סוול כאן הוא גל של ' + rules.swell.min + ' ס״מ ומעלה במדידה שלך, שנע אל החוף. זו תחזית ולא ודאות: עד שלושה ימים קדימה היא די יציבה, ומיום 8 היא מגמה בלבד.'}));
+}
+
+/* ---------- do the other models agree ---------- */
+// The numbers on the page stay ECMWF's. These extra models are fetched one by one, and any that fails is
+// simply left out, so this layer can never break the forecast itself.
+const XW = [['gfs_seamless', 'GFS'], ['icon_seamless', 'ICON'], ['meteofrance_seamless', 'ARPEGE']];
+const XV = [['ncep_gfswave025', 'GFS'], ['meteofrance_wave', 'MFWAM'], ['gwam', 'GWAM']];
+const xm = new Map();
+let xmT = 0;
+async function loadModels(id){
+  if (demo || !cur) return;
+  const have = xm.get(id);
+  if (have && Date.now() - have.t < TTL) return;
+  const b = byId(id), out = {t: Date.now(), wind: [], wave: [], done: false};
+  xm.set(id, out);
+  const toMap = (time, arr) => { const m = new Map(); if (time && arr) time.forEach((t, k) => { if (arr[k] != null) m.set(t, arr[k]); }); return m; };
+  const base = {latitude:b.lat, longitude:b.lon, timezone:TZ, forecast_days:10};
+  const one = async (url, q, name, key, into) => {
+    try {
+      const j = await getJSON(url + '?' + qs(q));
+      const map = toMap(j.hourly && j.hourly.time, j.hourly && j.hourly[key]);
+      if (map.size) into.push({name, map});
+    } catch (e) {}
+  };
+  await Promise.all([
+    ...XW.map(([m, name]) => one(FC_BASE, {...base, hourly:'wind_speed_10m', wind_speed_unit:'kn', models:m, cell_selection:'sea'}, name, 'wind_speed_10m', out.wind)),
+    ...XV.map(([m, name]) => one(MAR_BASE, {...base, hourly:'wave_height', models:m}, name, 'wave_height', out.wave))
+  ]);
+  const order = list => (a, c) => list.findIndex(x => x[1] === a.name) - list.findIndex(x => x[1] === c.name);
+  out.wind.sort(order(XW)); out.wave.sort(order(XV));
+  out.done = true;
+  if (id === active && cur){ renderModels(curI()); renderSwell(); }
+}
+function agree(vals, floor, frac){
+  const lo = Math.min(...vals), hi = Math.max(...vals), mean = vals.reduce((a, c) => a + c, 0) / vals.length, sp = hi - lo;
+  return sp <= Math.max(floor, frac * mean) ? 0 : sp <= Math.max(floor * 2, frac * 2 * mean) ? 1 : 2;
+}
+function renderModels(i){
+  const box = $('#models');
+  if (!box || !cur) return;
+  box.textContent = '';
+  const d = cur.data, x = xm.get(active), key = d.time[i];
+  if (demo){ box.append(el('p', {class:'empty', text:'במצב הדגמה אין מודלים נוספים להשוות.'})); return; }
+  if (!x || !x.done){ box.append(el('p', {class:'empty', text:'מושך את המודלים הנוספים…'})); return; }
+  if (!x.wind.length && !x.wave.length){ box.append(el('p', {class:'empty', text:'לא הצלחתי למשוך מודלים נוספים כרגע. המספרים באתר הם של ECMWF בלבד.'})); return; }
+  const LAB = ['מסכימים', 'די קרובים', 'חלוקים'];
+  const row = (title, main, extra, fmt, unit, floor, frac) => {
+    const items = [];
+    if (main != null) items.push(['ECMWF', main]);
+    for (const m of extra){ const v = m.map.get(key); if (v != null) items.push([m.name, v]); }
+    const r = el('div', {class:'mrow'}, el('div', {class:'mt'}, el('b', {text:title})));
+    if (items.length < 2){ r.append(el('p', {class:'muted', text: items.length ? 'רק ECMWF מגיע לשעה הזו.' : 'אין נתונים לשעה הזו.'})); return r; }
+    const lv = agree(items.map(x2 => +fmt(x2[1])), floor, frac);
+    r.firstChild.append(el('span', {class:'mlab a' + lv, text:LAB[lv]}));
+    r.append(el('div', {class:'mvals'}, items.map(([n, v], k) => el('span', {class: k ? null : 'main'}, n + ' ', el('b', null, num(fmt(v))))), el('span', {class:'muted', text:unit})));
+    return r;
+  };
+  box.append(row('רוח', d.wind[i], x.wind, v => r0(v), 'קשר', 4, .25));
+  if (d.marine) box.append(row('גל', d.wave[i], x.wave, v => cm(v), 'ס״מ', 20, .3));
+  box.append(el('p', {class:'tablenote', text:'המספרים באתר נשארים של ECMWF. כאן רואים אם שאר המודלים מסכימים איתו בשעה שנבחרה. הסכמה מעלה את הביטחון, אבל גם כמה מודלים יכולים לטעות יחד. המודלים הנוספים מגיעים עד 4 עד 10 ימים קדימה.'}));
+}
+
+/* ---------- wind map: the wind field over the whole coast, moving ---------- */
+const windmap = (() => {
+  const G = {lon0:34.0, lat0:31.3, nx:7, ny:9, step:.25, days:7};                 // 63 points of ECMWF wind, one every 25 km or so
+  const V = {l:33.95, r:35.55, b:31.25, t:33.35};                                 // what the map shows
+  const COAST = [[31.25, 34.17], [31.32, 34.22], [31.53, 34.43], [31.61, 34.50], [31.68, 34.55], [31.81, 34.635], [31.93, 34.69], [32.02, 34.735],
+    [32.09, 34.765], [32.165, 34.795], [32.33, 34.845], [32.44, 34.875], [32.50, 34.89], [32.61, 34.915], [32.705, 34.935], [32.795, 34.955],
+    [32.835, 34.955], [32.845, 34.985], [32.825, 35.005], [32.81, 35.03], [32.85, 35.065], [32.92, 35.07], [33.005, 35.09], [33.09, 35.105],
+    [33.27, 35.195], [33.35, 35.235]];
+  const BUCKET = [[6, '#9fb3c2'], [12, '#ffe08a'], [20, '#ffb347'], [30, '#ff7a45'], [999, '#ff4d6d']];
+  const host = $('#wm'), base = $('#wm-base'), flow = $('#wm-flow'), marks = $('#wm-marks'), msg = $('#wm-msg');
+  let W = 0, H = 0, dpr = 1, grid = null, tIdx = -1, tKey = null, selI = 0, parts = [], raf = 0, visible = false, loading = false, failed = false, last = 0;
+  const X = lon => (lon - V.l) / (V.r - V.l) * W, Y = lat => (V.t - lat) / (V.t - V.b) * H;
+
+  function sample(lon, lat){                                  // knots towards east (u) and north (v), between the grid points
+    const fx = (lon - G.lon0) / G.step, fy = (lat - G.lat0) / G.step;
+    const x0 = Math.max(0, Math.min(G.nx - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(G.ny - 2, Math.floor(fy)));
+    const ax = Math.max(0, Math.min(1, fx - x0)), ay = Math.max(0, Math.min(1, fy - y0));
+    const U = grid.u[tIdx], Vv = grid.v[tIdx], k = y0 * G.nx + x0;
+    const mixq = A => (A[k] * (1 - ax) + A[k + 1] * ax) * (1 - ay) + (A[k + G.nx] * (1 - ax) + A[k + G.nx + 1] * ax) * ay;
+    return [mixq(U), mixq(Vv)];
+  }
+  function build(time, spd, dir){                             // spd/dir: [point][hour]
+    const n = time.length, u = [], v = [];
+    for (let t = 0; t < n; t++){
+      const a = new Float32Array(G.nx * G.ny), b = new Float32Array(G.nx * G.ny);
+      for (let p = 0; p < a.length; p++){
+        const s = spd[p][t] || 0, r = (dir[p][t] || 0) * Math.PI / 180;
+        a[p] = -s * Math.sin(r); b[p] = -s * Math.cos(r);
+      }
+      u.push(a); v.push(b);
+    }
+    return {time, u, v, map: new Map(time.map((t, k) => [t, k]))};
+  }
+  function demoGrid(){
+    const time = cur.data.time.slice(0, G.days * 24), spd = [], dir = [];
+    for (let p = 0; p < G.nx * G.ny; p++){
+      const i = p % G.nx, j = Math.floor(p / G.nx);
+      spd.push(time.map((_, t) => 9 + 7 * Math.sin(t / 19 + j * .25) + 3 * Math.cos(t / 7 + i * .5)));
+      dir.push(time.map((_, t) => (265 + 55 * Math.sin(t / 31 + i * .2) + 20 * Math.cos(j * .4 + t / 13) + 360) % 360));
+    }
+    return build(time, spd, dir);
+  }
+  async function load(){
+    if (loading || !cur) return;
+    if (demo){ if (!grid){ grid = demoGrid(); grid.demo = true; failed = false; sync(); } return; }
+    const saved = LS.get('grid1', null);
+    if (!grid && saved && saved.n === G.nx * G.ny && saved.time && Date.now() - saved.t < 3 * TTL){ try { grid = build(saved.time, saved.spd, saved.dir); grid.t = saved.t; sync(); } catch (e) { grid = null; } }
+    if (grid && Date.now() - (grid.t || 0) < 2 * TTL) return;
+    loading = true; note();
+    const lats = [], lons = [];
+    for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++){ lats.push((G.lat0 + j * G.step).toFixed(2)); lons.push((G.lon0 + i * G.step).toFixed(2)); }
+    const q = {latitude:lats.join(','), longitude:lons.join(','), hourly:'wind_speed_10m,wind_direction_10m', wind_speed_unit:'kn', timezone:TZ, forecast_days:G.days};
+    let j = null;
+    for (const extra of [{models:'ecmwf_ifs', cell_selection:'nearest'}, {}]){
+      try { j = await getJSON(FC_BASE + '?' + qs({...q, ...extra})); if (Array.isArray(j) && j.length === lats.length && j[0].hourly) break; j = null; } catch (e) { j = null; }
+    }
+    loading = false;
+    if (!j){ failed = !grid; note(); return; }
+    try {
+      const rnd = a => a.map(x => x == null ? 0 : Math.round(x));
+      const time = j[0].hourly.time, spd = j.map(p => rnd(p.hourly.wind_speed_10m)), dir = j.map(p => rnd(p.hourly.wind_direction_10m));
+      grid = build(time, spd, dir); grid.t = Date.now(); failed = false;
+      LS.set('grid1', {t: grid.t, n: lats.length, time, spd, dir});
+    } catch (e) { failed = !grid; }
+    sync();
+  }
+  function note(){
+    const beyond = grid && tIdx < 0;
+    msg.hidden = !(failed || beyond || (!grid && loading));
+    msg.textContent = '';
+    if (failed) msg.append('לא הצלחתי למשוך את שדה הרוח. ', el('button', {class:'btn small', type:'button', text:'נסה שוב', onclick: () => { failed = false; load(); }}));
+    else if (beyond) msg.textContent = 'מפת הרוח מגיעה עד ' + dm(grid.time[grid.time.length - 1].slice(0, 10)) + '. בחר שעה קרובה יותר.';
+    else if (!grid && loading) msg.textContent = 'מושך את שדה הרוח…';
+  }
+  function drawBase(){
+    const c = base.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = c.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, '#07253b'); g.addColorStop(1, '#0c3552');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.beginPath();
+    COAST.forEach(([la, lo], k) => k ? c.lineTo(X(lo), Y(la)) : c.moveTo(X(lo), Y(la)));
+    c.lineTo(W + 2, -2); c.lineTo(W + 2, H + 2); c.closePath();
+    c.fillStyle = '#16323f'; c.fill();
+    c.beginPath();
+    COAST.forEach(([la, lo], k) => k ? c.lineTo(X(lo), Y(la)) : c.moveTo(X(lo), Y(la)));
+    c.strokeStyle = 'rgba(160,200,220,.55)'; c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke();
+    c.fillStyle = 'rgba(200,225,240,.5)';
+    for (const b of BEACHES) if (b.lat > V.b && b.lat < V.t && !sel.includes(b.id)){ c.beginPath(); c.arc(X(b.lon), Y(b.lat), 2, 0, 6.3); c.fill(); }
+    c.fillStyle = 'rgba(200,225,240,.45)'; c.font = '600 11px ' + getComputedStyle(document.body).fontFamily; c.textAlign = 'center';
+    c.fillText('צ', W - 16, 18);
+    c.strokeStyle = 'rgba(200,225,240,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(W - 16, 40); c.lineTo(W - 16, 23); c.moveTo(W - 20, 28); c.lineTo(W - 16, 23); c.lineTo(W - 12, 28); c.stroke();
+  }
+  function layout(){
+    const r = host.getBoundingClientRect();
+    if (!r.width) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.round(r.width); H = Math.round(r.height);
+    for (const cv of [base, flow]){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    drawBase();
+    const n = Math.round(W * H / 300);
+    parts = Array.from({length:n}, () => ({x: Math.random() * W, y: Math.random() * H, age: Math.random() * 90 | 0}));
+    placeMarks(); sync();
+  }
+  function placeMarks(){
+    marks.textContent = '';
+    const list = sel.map(byId).filter(b => b.lat > V.b && b.lat < V.t).sort((a, c) => c.lat - a.lat);
+    const ys = list.map(b => Y(b.lat));
+    for (let pass = 0; pass < 6; pass++) for (let k = 1; k < ys.length; k++){ const gap = 30 - (ys[k] - ys[k - 1]); if (gap > 0){ ys[k - 1] -= gap / 2; ys[k] += gap / 2; } }
+    list.forEach((b, k) => marks.append(el('button', {class:'mk', type:'button', 'data-id':b.id, 'aria-current': b.id === active ? 'true' : null,
+      style:'left:' + X(b.lon).toFixed(1) + 'px;top:' + Math.max(14, Math.min(H - 14, ys[k])).toFixed(1) + 'px', onclick: () => { if (b.id !== active) choose(b.id); }},
+      el('b', {class:'num', dir:'ltr', text:'–'}), el('span', {text:b.name}))));
+  }
+  function sync(){                                            // numbers on the beaches, the caption, and one still frame
+    if (!cur) return;
+    if (grid && !!grid.demo !== demo){ grid = null; if (visible) load(); }      // never show made-up wind as real, or the other way round
+    tIdx = grid && tKey ? (grid.map.has(tKey) ? grid.map.get(tKey) : -1) : -1;
+    note();
+    const when = $('#wm-when'); when.textContent = '';
+    if (tKey) when.append(el('span', null, whenNodes(selI)));
+    for (const m of marks.children){
+      const b = byId(m.dataset.id), d = b.id === active ? cur.data : null;
+      let s = null, from = null;
+      if (d && d.wind[selI] != null){ s = d.wind[selI]; from = d.wdir[selI]; }
+      else if (grid && tIdx >= 0){ const [u, v] = sample(b.lon, b.lat); s = Math.hypot(u, v); from = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360; }
+      m.firstChild.textContent = s == null ? '–' : r0(s);
+      m.setAttribute('aria-label', b.name + (s == null ? '' : ': ' + r0(s) + ' קשר' + (from != null ? ', רוח ' + W8[idx8(from)] : '')));
+      m.setAttribute('aria-current', b.id === active ? 'true' : 'false');
+    }
+    if (!grid || tIdx < 0){ flow.getContext('2d').clearRect(0, 0, flow.width, flow.height); return; }
+    if (RM.matches) still(); else kick();
+  }
+  function still(){                                           // reduced motion: arrows instead of moving lines
+    const c = flow.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineWidth = 1.6;
+    for (let y = 22; y < H; y += 44) for (let x = 22; x < W; x += 44){
+      const lon = V.l + x / W * (V.r - V.l), lat = V.t - y / H * (V.t - V.b), [u, v] = sample(lon, lat), s = Math.hypot(u, v);
+      if (s < 1) continue;
+      const L = 8 + Math.min(14, s * .6), ux = u / s, uy = -v / s;
+      c.strokeStyle = BUCKET.find(bk => s < bk[0])[1];
+      c.beginPath(); c.moveTo(x - ux * L, y - uy * L); c.lineTo(x + ux * L, y + uy * L);
+      c.lineTo(x + ux * L - (ux * 5 - uy * 4), y + uy * L - (uy * 5 + ux * 4)); c.moveTo(x + ux * L, y + uy * L); c.lineTo(x + ux * L - (ux * 5 + uy * 4), y + uy * L - (uy * 5 - ux * 4));
+      c.stroke();
+    }
+  }
+  function frame(now){
+    raf = 0;
+    if (!grid || tIdx < 0 || !W) return;
+    const t = now / 1000, dt = Math.min(.05, Math.max(.001, t - last)); last = t;
+    const c = flow.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgba(0,0,0,.93)'; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-over'; c.lineWidth = 1.35; c.lineCap = 'round';
+    const paths = BUCKET.map(() => []), k = 2.3 * W / 360;
+    for (const p of parts){
+      const lon = V.l + p.x / W * (V.r - V.l), lat = V.t - p.y / H * (V.t - V.b), [u, v] = sample(lon, lat), s = Math.hypot(u, v);
+      const nx = p.x + u * k * dt, ny = p.y - v * k * dt;
+      if (s >= 1.5) paths[BUCKET.findIndex(bk => s < bk[0])].push(p.x, p.y, nx, ny);
+      p.x = nx; p.y = ny;
+      if (++p.age > 110 || nx < -4 || ny < -4 || nx > W + 4 || ny > H + 4){ p.x = Math.random() * W; p.y = Math.random() * H; p.age = 0; }
+    }
+    paths.forEach((seg, b) => {
+      if (!seg.length) return;
+      c.strokeStyle = BUCKET[b][1]; c.beginPath();
+      for (let q = 0; q < seg.length; q += 4){ c.moveTo(seg[q], seg[q + 1]); c.lineTo(seg[q + 2], seg[q + 3]); }
+      c.stroke();
+    });
+    if (visible && !document.hidden && !RM.matches) raf = requestAnimationFrame(frame);
+  }
+  function kick(){ if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame); }
+  function setTime(key, i){ tKey = key; selI = i; if (visible && !grid && !loading && !failed) load(); sync(); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => {
+    visible = es[0].isIntersecting;
+    if (visible){ if (!W) layout(); load(); kick(); }
+  }, {rootMargin:'200px'}).observe(host);
+  else { visible = true; }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+  const lg = $('#wm-legend');
+  let prev = 0;
+  for (const [top, col] of BUCKET){ lg.append(el('span', null, el('i', {style:'background:' + col}), el('span', {class:'num', dir:'ltr', text: top > 100 ? prev + '+' : prev + '–' + top}))); prev = top; }
+  lg.append(el('span', {class:'muted', text:'קשר'}));
+  $('#wm-play').addEventListener('click', () => setPlaying(!playT));
+  $('#wm-back').addEventListener('click', () => userPick(curI() - 3));
+  $('#wm-fwd').addEventListener('click', () => userPick(curI() + 3));
+  $('#wm-now').addEventListener('click', backToNow);
+  return {layout, setTime, reset(){ grid = null; failed = false; }};
+})();
+
 /* ---------- start ---------- */
 initStage();
+initRules();
 renderChips();
 load(active);
 })();
