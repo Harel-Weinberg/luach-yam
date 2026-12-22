@@ -436,36 +436,18 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
 
     <section id="verdict" class="card verdict"></section>
 
-    <section class="card" id="swell-card">
-      <h2>סוול בדרך</h2>
-      <div id="swell"></div>
-    </section>
-
     <section class="card" id="windows-card">
       <h2 id="windows-title">מתי כדאי</h2>
       <div id="windows"></div>
     </section>
 
-    <section class="card" id="heat-card">
-      <h2 id="heat-title">מפת השבועיים</h2>
-      <p class="muted" style="font-size:13px">שורה לכל יום ומשבצת לכל שעת אור. נגיעה במשבצת מקפיצה את הים לשעה הזו.</p>
-      <div id="heat" class="heat"></div>
-      <div id="heat-legend" class="heat-legend"></div>
+    <section class="card" id="compass-card">
+      <h2>מאיפה זה מגיע</h2>
+      <div class="compass-wrap">
+        <div id="compass" class="compass"></div>
+        <div id="compass-text" class="compass-text"></div>
+      </div>
     </section>
-
-    <div class="duo">
-      <section class="card" id="compass-card">
-        <h2>מאיפה זה מגיע</h2>
-        <div class="compass-wrap">
-          <div id="compass" class="compass"></div>
-          <div id="compass-text" class="compass-text"></div>
-        </div>
-      </section>
-      <section class="card" id="rank-card">
-        <h2 id="rank-title">איפה הכי טוב</h2>
-        <div id="rank" class="rank"></div>
-      </section>
-    </div>
 
     <section class="card" id="wind-card">
       <div class="map-head"><h2>מפת הרוח</h2><span id="wm-when" class="muted" style="font-size:13px"></span></div>
@@ -520,21 +502,6 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
     <p class="muted hint">נגיעה ביום פותחת או סוגרת את התחזית השעתית שלו.</p>
     <section id="days" class="days"></section>
 
-    <section class="card" id="map-card">
-      <div class="map-head">
-        <h2>מפה חיה</h2>
-        <div class="seg" role="group" aria-label="מה להציג במפה">
-          <button type="button" class="segbtn" id="map-wind" aria-pressed="true">רוח</button>
-          <button type="button" class="segbtn" id="map-waves" aria-pressed="false">גלים</button>
-        </div>
-      </div>
-      <div id="mapbox" class="mapbox">
-        <div>
-          <button id="btn-map" class="btn primary" type="button">פתח את המפה</button>
-          <p>המפה המונפשת מגיעה מהאתר Windy ונטענת רק אחרי הלחיצה.</p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer>
@@ -2088,10 +2055,6 @@ function initStage(){
   $('#btn-now').addEventListener('click', backToNow);
   $('#btn-play').addEventListener('click', () => setPlaying(!playT));
   $('#btn-share').addEventListener('click', share);
-  $('#heat').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) userPick(+b.dataset.i, true); });
-  $('#map-wind').addEventListener('click', () => setMapLayer('wind'));
-  $('#map-waves').addEventListener('click', () => setMapLayer('waves'));
-  $('#btn-map').addEventListener('click', () => { mapOpen = true; renderMap(); });
   const scheme = matchMedia('(prefers-color-scheme: dark)');
   if (scheme.addEventListener) scheme.addEventListener('change', () => { if (cur) drawStrip(); });
   setPlaying(false);
@@ -2185,6 +2148,7 @@ function renderWindows(){
 /* ---------- two-week map ---------- */
 function renderHeat(){
   const d = cur.data, box = $('#heat');
+  if (!box) return;                 // the two-week map is switched off
   box.textContent = '';
   $('#heat-title').textContent = 'מפת השבועיים ' + SPORT_FOR[sport];
   box.append(el('span'));
@@ -2279,6 +2243,7 @@ function timeIndex(d, key){
 function renderRank(){
   if (!cur) return;
   const box = $('#rank'), key = cur.data.time[curI()];
+  if (!box) return;                 // the beach ranking is switched off
   box.textContent = '';
   $('#rank-title').textContent = 'איפה הכי טוב ' + SPORT_FOR[sport];
   const rows = sel.map(id => {
@@ -2403,6 +2368,7 @@ function windyUrl(b, layer){
     '&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1';
 }
 function renderMap(){
+  if (!$('#mapbox')) return;        // the Windy embed is switched off: the page has its own wind map
   $('#map-wind').setAttribute('aria-pressed', String(mapLayer === 'wind'));
   $('#map-waves').setAttribute('aria-pressed', String(mapLayer === 'waves'));
   if (!mapOpen || !cur) return;
@@ -2456,8 +2422,7 @@ const RULE_UI = [
   ['surf', 'גלישת גלים', [['waveMin', 'גל מינימלי', 'ס״מ'], ['waveMax', 'גל מקסימלי', 'ס״מ'], ['perMin', 'פריוד מינימלי', 'שניות'], ['windMax', 'רוח מקסימלית', 'קשר'], ['windMaxOff', 'רוח מקסימלית כשהיא אוף-שור', 'קשר']]],
   ['sup', 'סאפ', [['windMax', 'רוח מקסימלית', 'קשר'], ['waveMax', 'גל מקסימלי', 'ס״מ']]],
   ['kite', 'קייט', WIND_SPORT],
-  ['windsurf', 'גלישת רוח', WIND_SPORT],
-  ['swell', 'סוול', [['min', 'להציג סוול מגובה גל של', 'ס״מ']]]
+  ['windsurf', 'גלישת רוח', WIND_SPORT]
 ];
 function cleanRules(src){
   const out = {};
@@ -2572,7 +2537,9 @@ function swellAgree(e){
 }
 function renderSwell(){
   if (!cur) return;
-  const d = cur.data, box = $('#swell'), list = d.marine ? findSwells() : [];
+  const box = $('#swell');
+  if (!box) return;                 // the swell card is switched off
+  const d = cur.data, list = d.marine ? findSwells() : [];
   box.textContent = '';
   if (!d.marine){ box.append(el('p', {class:'empty', text:'אין נתוני גלים לחוף הזה.'})); return; }
   if (!list.length){
