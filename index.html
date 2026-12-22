@@ -721,9 +721,9 @@ document.addEventListener('securitypolicyviolation', e => {
 
 /* ---------- fetching ---------- */
 const qs = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')).join('&');
-async function getJSON(url){
+async function getJSON(url, ms){
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);
+  const timer = setTimeout(() => ctl.abort(), ms || 20000);
   try {
     const r = await fetch(url, {signal: ctl.signal});
     let j = null;
@@ -2664,7 +2664,7 @@ const windmap = (() => {
     [33.27, 35.195], [33.35, 35.235]];
   const BUCKET = [[6, '#9fb3c2'], [12, '#ffe08a'], [20, '#ffb347'], [30, '#ff7a45'], [999, '#ff4d6d']];
   const host = $('#wm'), base = $('#wm-base'), flow = $('#wm-flow'), marks = $('#wm-marks'), msg = $('#wm-msg');
-  let W = 0, H = 0, dpr = 1, grid = null, tIdx = -1, tKey = null, selI = 0, parts = [], raf = 0, visible = false, loading = false, failed = false, last = 0;
+  let W = 0, H = 0, dpr = 1, grid = null, tIdx = -1, tKey = null, selI = 0, parts = [], raf = 0, visible = false, loading = false, failed = false, last = 0, why = '';
   const X = lon => (lon - V.l) / (V.r - V.l) * W, Y = lat => (V.t - lat) / (V.t - V.b) * H;
 
   function sample(lon, lat){                                  // knots towards east (u) and north (v), between the grid points
@@ -2707,8 +2707,13 @@ const windmap = (() => {
     for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++){ lats.push((G.lat0 + j * G.step).toFixed(2)); lons.push((G.lon0 + i * G.step).toFixed(2)); }
     const q = {latitude:lats.join(','), longitude:lons.join(','), hourly:'wind_speed_10m,wind_direction_10m', wind_speed_unit:'kn', timezone:TZ, forecast_days:G.days};
     let j = null;
+    why = '';
     for (const extra of [{models:'ecmwf_ifs', cell_selection:'nearest'}, {}]){
-      try { j = await getJSON(FC_BASE + '?' + qs({...q, ...extra})); if (Array.isArray(j) && j.length === lats.length && j[0].hourly) break; j = null; } catch (e) { j = null; }
+      try {
+        j = await getJSON(FC_BASE + '?' + qs({...q, ...extra}), 45000);
+        if (Array.isArray(j) && j.length === lats.length && j[0].hourly) break;
+        why = 'תשובה בצורה לא צפויה'; j = null;
+      } catch (e) { j = null; why = e && e.name === 'AbortError' ? 'השרת לא ענה בזמן' : (e && e.message) || 'שגיאה'; if (e && e.name === 'AbortError') break; }
     }
     loading = false;
     if (!j){ failed = !grid; note(); return; }
@@ -2724,7 +2729,7 @@ const windmap = (() => {
     const beyond = grid && tIdx < 0;
     msg.hidden = !(failed || beyond || (!grid && loading));
     msg.textContent = '';
-    if (failed) msg.append('לא הצלחתי למשוך את שדה הרוח. ', el('button', {class:'btn small', type:'button', text:'נסה שוב', onclick: () => { failed = false; load(); }}));
+    if (failed) msg.append('לא הצלחתי למשוך את שדה הרוח' + (why ? ' (' + why + ')' : '') + '. ', el('button', {class:'btn small', type:'button', text:'נסה שוב', onclick: () => { failed = false; load(); }}));
     else if (beyond) msg.textContent = 'מפת הרוח מגיעה עד ' + dm(grid.time[grid.time.length - 1].slice(0, 10)) + '. בחר שעה קרובה יותר.';
     else if (!grid && loading) msg.textContent = 'מושך את שדה הרוח…';
   }
