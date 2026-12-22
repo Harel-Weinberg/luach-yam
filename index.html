@@ -430,15 +430,6 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
           <button id="btn-now" class="btn small" type="button">עכשיו</button>
         </div>
       </div>
-      <div id="sports" class="sports" role="group" aria-label="הציון של כל ספורט בשעה שנבחרה"></div>
-      <div class="rulesline"><span>הציון נגזר רק מהכללים שקבעת.</span><button id="btn-rules" class="linkbtn" type="button">הכללים שלי</button></div>
-    </section>
-
-    <section id="verdict" class="card verdict"></section>
-
-    <section class="card" id="windows-card">
-      <h2 id="windows-title">מתי כדאי</h2>
-      <div id="windows"></div>
     </section>
 
     <section class="card" id="compass-card">
@@ -507,7 +498,7 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
   <footer>
     <p id="horizon"></p>
     <p>מה מוצג: גובה הגל הוא חצי מהגובה שהמודל נותן לים הפתוח מול החוף, בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
-    <p>הציון (0 עד 100) נגזר רק מהכללים שקבעת. ציון 50 ומעלה אומר שהשעה עומדת בהם, והתגיות ברשימת הימים מופיעות כשיש לפחות 3 שעות אור כאלה. <button id="btn-rules2" class="linkbtn" type="button">לשינוי הכללים</button></p>
+    <p>התגיות ברשימת הימים (גלים, סאפ, קייט, גלישת רוח) מופיעות ביום שיש בו לפחות 3 שעות אור שעומדות בכללים שקבעת. <button id="btn-rules2" class="linkbtn" type="button">לשינוי הכללים</button></p>
     <ul id="rules-list"></ul>
     <p>הים המצויר למעלה הוא איור שנבנה מהמספרים של התחזית: גובה השמש והכיוון שלה, העננים, גובה הגל, הפריוד והרוח. הוא לא צילום של החוף, ובשביל זה יש את קישור המצלמה.</p>
     <p>זו תחזית מודל גולמית, ומיום 8 ואילך היא מגמה בלבד. היא לא מחליפה שיקול דעת, דגל מציל או התרעות של השירות המטאורולוגי.</p>
@@ -1251,10 +1242,7 @@ function dayBody(day){
     const wd = d.wdir[i], vd = d.wavedir[i];
     const isNow = cur.ni >= i && cur.ni < i + step && day.di === 0;
     tb.append(el('tr', {class:(hr < riseH || hr > setH ? 'night' : '') + (isNow ? ' nowrow' : '')},
-      el('td', (() => {
-        const r = hr >= riseH && hr <= setH ? rate(d, i, beach, sport) : null;
-        return r ? {class:'t lv' + levelOf(r.score), title:SPORT_HE[sport] + ': ' + VERDICT[levelOf(r.score)] + ' ' + r.score} : null;
-      })(), num(d.time[i].slice(11, 16))),
+      el('td', null, num(d.time[i].slice(11, 16))),
       el('td', null, wxKind(d, i) ? wxIcon(wxKind(d, i)) : '—'),
       el('td', null, d.wind[i] != null ? el('span', {class:'cellchip', style:tint('wind', d.wind[i], 30)}, num(r0(d.wind[i]))) : '—'),
       el('td', null, d.gust[i] != null ? num(r0(d.gust[i])) : '—'),
@@ -1266,7 +1254,7 @@ function dayBody(day){
   }
   tbl.append(tb);
   body.append(el('div', {class:'scroll-x'}, tbl));
-  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים (חצי מגובה המודל), פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף. הצבע של השעה מסמן כמה היא מתאימה ' + SPORT_FOR[sport] + '.'}));
+  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים (חצי מגובה המודל), פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף.'}));
   if (day.far) body.append(el('p', {class:'tablenote', text:'מיום 8 ואילך המודלים גסים יותר, ולכן הערכים השעתיים כאן הם מגמה בלבד.'}));
   return body;
 }
@@ -1282,7 +1270,7 @@ function renderDays(){
     const wd = weekdayOf(day.key);
     const name = (day.di === 0 ? 'היום · ' : day.di === 1 ? 'מחר · ' : '') + (wd === 6 ? 'שבת' : 'יום ' + WEEK[wd]);
     const tags = el('span', {class:'tags'});
-    for (const a of day.acts) tags.append(el('span', {class:'tag' + (a.warn ? ' warn' : '') + (a.label === SPORT_HE[sport] ? ' me' : '')}, a.warn ? warnIcon() : check(), a.label + (a.warn ? ' · אוף-שור' : '')));
+    for (const a of day.acts) tags.append(el('span', {class:'tag' + (a.warn ? ' warn' : '')}, a.warn ? warnIcon() : check(), a.label + (a.warn ? ' · אוף-שור' : '')));
     if (day.far) tags.append(el('span', {class:'tag trend', text:'מגמה'}));
     const metrics = el('div', {class:'day-metrics'});
     metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'גלים'}),
@@ -1299,8 +1287,7 @@ function renderDays(){
         : el('span', {class:'v', text:'—'})));
     const art = el('article', {class:'day' + (day.far ? ' far' : '') + (day.past ? ' past' : '')});
     const head = el('button', {class:'day-head', type:'button', 'aria-expanded':'false'},
-      el('div', {class:'day-top'}, el('span', {class:'day-name'}, el('i', {class:'chev'}), name + ' ', num(dm(day.key)), day.wx ? wxIcon(day.wx) : null,
-        day.best[sport] != null ? el('span', {class:'dayscore', title:'הציון הכי גבוה ביום הזה ' + SPORT_FOR[sport]}, el('i', {class:'sw lv' + levelOf(day.best[sport])}), num(day.best[sport]), el('small', {text:SPORT_HE[sport]})) : null), tags),
+      el('div', {class:'day-top'}, el('span', {class:'day-name'}, el('i', {class:'chev'}), name + ' ', num(dm(day.key)), day.wx ? wxIcon(day.wx) : null), tags),
       metrics);
     let body = null;
     const toggle = open => {
@@ -1708,13 +1695,12 @@ function sceneTarget(d, i, beach){
   const a = d.wdir[i] != null ? (d.wdir[i] - beach.face) * Math.PI / 180 : 0;
   const hs = d.wave[i] != null ? d.wave[i] * WAVE_SCALE : 0;
   const away = d.wavedir[i] != null && shore(d.wavedir[i], beach.face) === 'off';
-  const r = rate(d, i, beach, sport);
   return {
     el: s.el, sunX: .5 + relAz / 110, sunY: s.el / 62, sunVis: front && s.el > -2 ? 1 : 0,
     top: dim(top, 1), mid: dim(mid, 1), low: dim(low, 1), far: dim(far, .7), near: dim(near, .7), sand: keyed(SKY.sand, s.el),
     cloud, rain, wave: away ? hs * .25 : hs, per: d.wper[i] != null ? d.wper[i] : 5,
     wind: d.wind[i] || 0, wx: -Math.sin(a), wy: Math.cos(a),
-    go: r && r.score >= 50 && s.el > -3 ? 1 : 0, sport
+    go: 0, sport                                               // no rider on the water: the page no longer rates the hour
   };
 }
 const scene = (() => {
@@ -2009,17 +1995,24 @@ function drawStrip(){
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const d = cur.data, n = d.time.length, stepW = (W - 14) / Math.max(1, n - 1);
-  const col = cssColor('--sport'), line = cssColor('--line'), ink = cssColor('--ink');
-  const A = [.12, .3, .55, .8, 1];
-  c.fillStyle = col;
+  const line = cssColor('--line'), ink = cssColor('--ink');
+  // no scores on the track: wind as bars and wave height as a line, so the busy stretches of the fortnight stand out
+  c.fillStyle = cssColor('--wind'); c.globalAlpha = .45;
   for (let i = 0; i < n; i++){
-    const light = isLight(d, i), r2 = light ? rate(d, i, cur.beach, sport) : null;
-    if (!r2) continue;
-    const h = 3 + (H - 10) * r2.score / 100;
-    c.globalAlpha = A[levelOf(r2.score)];
+    const w = d.wind[i];
+    if (w == null) continue;
+    const h = 2 + (H - 8) * Math.min(1, w / cur.maxWind);
     c.fillRect(stripX(i, W) - stepW / 2, H - h, stepW + .6, h);
   }
-  c.globalAlpha = 1;
+  c.globalAlpha = 1; c.strokeStyle = cssColor('--wave'); c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+  let pen = false;
+  for (let i = 0; i < n; i++){
+    const v = cur.waveCm[i];
+    if (v == null){ pen = false; continue; }
+    const y = H - 3 - (H - 10) * Math.min(1, v / cur.maxWave);
+    if (pen) c.lineTo(stripX(i, W), y); else { c.moveTo(stripX(i, W), y); pen = true; }
+  }
+  c.stroke();
   c.fillStyle = line;
   const days = $('#scrub-days'); days.textContent = '';
   cur.days.forEach(day => {
@@ -2034,13 +2027,14 @@ function drawStrip(){
 }
 function initStage(){
   const box = $('#sports');
-  for (const [k, label] of ACTS) box.append(el('button', {class:'sport', type:'button', 'data-sport':k, 'aria-pressed':String(k === sport), onclick: () => setSport(k)},
+  if (box) for (const [k, label] of ACTS) box.append(el('button', {class:'sport', type:'button', 'data-sport':k, 'aria-pressed':String(k === sport), onclick: () => setSport(k)},
     el('span', {class:'n', text:'—'}), el('span', {class:'l', text:label})));
   document.documentElement.dataset.sport = sport;
   // verdict: built once so the ring can glide between scores
   const ring = svgEl('svg', {viewBox:'0 0 100 100', 'aria-hidden':'true'});
   ring.append(svgEl('circle', {class:'trk', cx:50, cy:50, r:44}), svgEl('circle', {class:'arc', id:'ring-arc', cx:50, cy:50, r:44}));
-  $('#verdict').append(el('div', {class:'ring'}, ring, el('b', {id:'ring-n', class:'num', dir:'ltr'})),
+  const vd = $('#verdict');
+  if (vd) vd.append(el('div', {class:'ring'}, ring, el('b', {id:'ring-n', class:'num', dir:'ltr'})),
     el('div', {class:'verdict-text'}, el('p', {class:'verdict-word', id:'verdict-word'}), el('p', {class:'verdict-sub', id:'verdict-sub'}), el('ul', {class:'whys', id:'whys'})));
   initCompass();
   const sc = $('#scrub'), track = $('.scrub-track');
@@ -2073,6 +2067,7 @@ function whyIcon(k){
   return s;
 }
 function renderVerdict(i){
+  if (!$('#ring-arc')) return;      // scores are switched off
   const d = cur.data, r = rate(d, i, cur.beach, sport), C = 2 * Math.PI * 44, arc = $('#ring-arc');
   arc.style.strokeDasharray = C.toFixed(1);
   arc.style.strokeDashoffset = (C * (1 - (r ? r.score : 0) / 100)).toFixed(1);
@@ -2110,6 +2105,7 @@ function findWindows(){
 }
 function renderWindows(){
   const d = cur.data, box = $('#windows');
+  if (!box) return;                 // the list of best windows is switched off
   box.textContent = '';
   $('#windows-title').textContent = 'מתי כדאי ' + SPORT_FOR[sport] + ' ב' + cur.beach.name;
   const {top, list} = findWindows();
@@ -2393,9 +2389,8 @@ function toast(text){
 async function share(){
   if (!cur) return;
   if (demo){ toast('במצב הדגמה המספרים מומצאים, ואין מה לשתף.'); return; }
-  const i = curI(), d = cur.data, r = rate(d, i, cur.beach, sport);
+  const i = curI(), d = cur.data;
   const bits = [cur.beach.name + ', ' + whenText(i)];
-  if (r) bits.push(SPORT_HE[sport] + ': ' + VERDICT[levelOf(r.score)] + ' (' + r.score + ')');
   if (d.wind[i] != null) bits.push('רוח ' + r0(d.wind[i]) + ' קשר' + (d.wdir[i] != null ? ' ' + W8[idx8(d.wdir[i])] : ''));
   if (d.wave[i] != null) bits.push('גל ' + cm(d.wave[i]) + ' ס״מ' + (d.wper[i] != null ? ', פריוד ' + r0(d.wper[i]) : ''));
   const text = bits.join(' · '), url = location.href.split('#')[0].split('?')[0];
@@ -2470,11 +2465,9 @@ function renderRules(){
   li('סאפ: רוח עד ', num(R.sup.windMax), ' קשר (עד ', num(r0(R.sup.windMax * .625)), ' כשהיא אוף-שור) וגל עד ', num(R.sup.waveMax), ' ס״מ');
   li('קייט: רוח ', num(R.kite.windMin + '–' + R.kite.windMax), ' קשר וגל עד ', num(R.kite.waveMax), ' ס״מ');
   li('גלישת רוח: רוח ', num(R.windsurf.windMin + '–' + R.windsurf.windMax), ' קשר וגל עד ', num(R.windsurf.waveMax), ' ס״מ');
-  li('רוח אוף-שור בקייט ובגלישת רוח מקבלת משולש אזהרה, והציון שלה לא עולה על ״סביר״');
-  li('שעה שיש בה סופת רעמים בתחזית לא מקבלת יותר מ״חלש״ באף ספורט');
+  li('רוח אוף-שור בקייט ובגלישת רוח מסומנת במשולש אזהרה');
 }
 function initRules(){
-  $('#btn-rules').addEventListener('click', openRules);
   $('#btn-rules2').addEventListener('click', openRules);
   $('#rules-cancel').addEventListener('click', closeRules);
   $('#rules-reset').addEventListener('click', () => applyRules(cleanRules(null)));
