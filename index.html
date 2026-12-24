@@ -520,7 +520,6 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
     <p>מה מוצג: גובה הגל הוא חצי מהגובה שהמודל נותן לים הפתוח מול החוף, בסנטימטרים מעוגלים לעשרות. הרוח בקשרים, והכיוון שלה הוא הכיוון שממנו היא נושבת: רוח מערבית באה ממערב. הטווחים היומיים מחושבים על שעות האור. כשכיוון הגל הוא מהיבשה, הגל מתרחק מהחוף ולא נשבר עליו.</p>
     <p>התגיות ברשימת הימים (גלים, סאפ, קייט, גלישת רוח) מופיעות ביום שיש בו לפחות 3 שעות אור שעומדות בכללים שקבעת. <button id="btn-rules2" class="linkbtn" type="button">לשינוי הכללים</button></p>
     <ul id="rules-list"></ul>
-    <p>הים המצויר למעלה הוא איור שנבנה מהמספרים של התחזית: גובה השמש והכיוון שלה, העננים, גובה הגל, הפריוד והרוח. הוא לא צילום של החוף, ובשביל זה יש את קישור המצלמה.</p>
     <p>זו תחזית מודל גולמית, ומיום 8 ואילך היא מגמה בלבד. היא לא מחליפה שיקול דעת, דגל מציל או התרעות של השירות המטאורולוגי.</p>
     <p>נתונים: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> ‏(CC BY 4.0), על בסיס המודלים של ECMWF.</p>
   </footer>
@@ -954,11 +953,13 @@ function buildDays(d, beach, ni){
   const vals = (arr, ix) => ix.map(i => arr[i]).filter(v => v != null);
   const mm = a => a.length ? [Math.min(...a), Math.max(...a)] : null;
   const argmax = (arr, ix) => { let b = -1; for (const i of ix) if (arr[i] != null && (b < 0 || arr[i] > arr[b])) b = i; return b; };
-  return groups.map((g, di) => {
+  const dayNo = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5, today = dayNo(nowKey());
+  return groups.map((g, gi) => {
+    const di = dayNo(g.key) - today;
     const sun = d.sun[g.key] || {};
     const riseH = sun.rise ? +sun.rise.slice(11, 13) : 6, setH = sun.set ? +sun.set.slice(11, 13) : 18;
     let light = g.idx.filter(i => { const hr = +d.time[i].slice(11, 13); return hr >= riseH && hr <= setH; });
-    let past = false;
+    let past = di < 0;
     if (di === 0){
       const left = light.filter(i => i >= ni);
       if (left.length) light = left; else past = true;
@@ -980,7 +981,7 @@ function buildDays(d, beach, ni){
       best[k] = b;
     }
     return {
-      key: g.key, idx: g.idx, di, past, far: di >= TREND_FROM, wx, best,
+      key: g.key, idx: g.idx, di, past, far: gi >= TREND_FROM, wx, best,
       wave: mm(vals(d.wave, light)), wper: mm(vals(d.wper, light)), wavedir: iw >= 0 ? d.wavedir[iw] : null,
       swell: isw >= 0 && d.swell[isw] >= 0.05 ? d.swell[isw] : null, sper: isw >= 0 && d.swell[isw] >= 0.05 ? d.sper[isw] : null,
       waveAway: iw >= 0 && d.wavedir[iw] != null && shore(d.wavedir[iw], beach.face) === 'off',
@@ -1277,9 +1278,10 @@ function renderDays(){
   box.textContent = '';
   if (autoOpen){
     autoOpen = false;
-    if (!openDays.size) for (const x of cur.days.slice(0, 2)) openDays.add(x.key);      // today and tomorrow are open: the forecast is the first thing on the page
+    if (!openDays.size) for (const x of cur.days) if (x.di === 0 || x.di === 1) openDays.add(x.key);      // today and tomorrow are open: the forecast is the first thing on the page
   }
   for (const day of cur.days){
+    if (day.di < 0) continue;                             // days that are over do not belong in a forecast
     const wd = weekdayOf(day.key);
     const name = (day.di === 0 ? 'היום · ' : day.di === 1 ? 'מחר · ' : '') + (wd === 6 ? 'שבת' : 'יום ' + WEEK[wd]);
     const tags = el('span', {class:'tags'});
@@ -2004,6 +2006,11 @@ function renderNowCard(){
   const box = $('#nowcard');
   if (!box || !cur) return;
   const {beach, data:d, ni:i} = cur, w = d.wind[i], wdir = d.wdir[i], hs = d.wave[i], wd = d.wavedir[i];
+  if (d.time[i].slice(0, 13) !== nowKey().slice(0, 13)){   // the saved forecast ends before this hour
+    box.textContent = '';
+    box.append(el('h2', {text:'מצב עכשיו ב' + beach.name}), el('p', {class:'muted', text:'התחזית השמורה לא מגיעה עד השעה הזאת. צריך חיבור כדי לרענן.'}));
+    return;
+  }
   const away = wd != null && shore(wd, beach.face) === 'off';
   box.textContent = '';
   box.append(el('div', {class:'now-head'},
@@ -2031,7 +2038,7 @@ function renderDayGraph(){
   dgKey = key;
   const d = cur.data, wd = weekdayOf(day.key), hasWave = day.idx.some(k => d.wave[k] != null);
   const t = $('#daygraph-title'); t.textContent = '';
-  t.append('הגרף של ' + (day.di === 0 ? 'היום' : day.di === 1 ? 'מחר' : (wd === 6 ? 'שבת ' : 'יום ' + WEEK[wd] + ' ')), day.di > 1 ? num(dm(day.key)) : '');
+  t.append('הגרף של ' + (day.di === 0 ? 'היום' : day.di === 1 ? 'מחר' : (wd === 6 ? 'שבת ' : 'יום ' + WEEK[wd] + ' ')), day.di === 0 || day.di === 1 ? '' : num(dm(day.key)));
   const read = el('div', {class:'readout dayread'}), cw = hasWave ? el('div', {class:'chart'}) : null, cv = el('div', {class:'chart'});
   box.textContent = '';
   box.append(el('div', {class:'daycharts'}, read,
@@ -2071,7 +2078,7 @@ function drawStrip(){
   const days = $('#scrub-days'); days.textContent = '';
   cur.days.forEach(day => {
     const i0 = day.idx[0], i1 = day.idx[day.idx.length - 1];
-    if (day.di > 0) c.fillRect(Math.round(stripX(i0, W) - stepW / 2), 0, 1, H);
+    if (i0 > 0) c.fillRect(Math.round(stripX(i0, W) - stepW / 2), 0, 1, H);
     const x = (stripX(i0, W) + stripX(i1, W)) / 2;
     days.append(el('span', {class: day.di === 0 ? 'today' : null, style:'left:' + x.toFixed(1) + 'px', text: WD1[weekdayOf(day.key)]}));
   });
