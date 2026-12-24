@@ -247,7 +247,7 @@ main.busy{opacity:.6}
 .segbtn{font:500 13px var(--font-body);border:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:38px;cursor:pointer}
 .segbtn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
 .segbtn:focus-visible{outline-offset:-3px}
-.hint{font-size:12.5px;padding:0 2px;margin-top:-8px}
+.hint{font-size:12.5px;padding:0 2px;margin-top:-6px}
 .cellchip{display:inline-block;padding:1px 5px;border-radius:6px}
 .cellchip.away{color:var(--ink-2)}
 .day{--bg:var(--surface)} .day.far{--bg:var(--surface-2)}
@@ -339,6 +339,23 @@ main.busy{opacity:.6}
 .wm-legend i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-inline-end:5px}
 .wm-legend .muted{color:#b9cad6}
 
+/* current conditions, and wind by colour: green weak, orange medium, red strong */
+.nowgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nowbox{border-radius:14px;padding:12px 14px;min-width:0;background:var(--surface-2)}
+.nowbox.wave{background:color-mix(in srgb,var(--wave) 16%,var(--surface))}
+.nowbox .k{font-size:13px;font-weight:600}
+.nowbox .v{display:flex;align-items:baseline;gap:6px;font:700 60px/.9 var(--font-display);letter-spacing:.5px;margin-top:4px}
+.nowbox .v small{font:500 15px var(--font-body);letter-spacing:0}
+.nowbox .s{font-size:13px;margin-top:4px}
+.nowbox .lvl{font-weight:700}
+.wl0{background:color-mix(in srgb,#2fb344 30%,var(--surface))}
+.wl1{background:color-mix(in srgb,#f59f00 42%,var(--surface))}
+.wl2{background:color-mix(in srgb,#e03131 40%,var(--surface))}
+.cellchip.wl0,.cellchip.wl1,.cellchip.wl2{font-weight:600}
+.windkey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:-4px 2px 0}
+.more-title{margin-top:14px;padding:0 2px}
+.selwhen{font-size:14px;font-weight:600;margin-bottom:8px}
+
 /* error */
 .error{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .error .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -406,15 +423,23 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
   </section>
 
   <main id="main" hidden>
-    <section class="stage" aria-label="הים בשעה שנבחרה">
-      <div id="hero" class="hero">
-        <canvas id="scene" aria-hidden="true"></canvas>
-        <div class="hero-top">
-          <div class="hero-title"><h2 id="hero-beach"></h2><p id="hero-when"></p></div>
-          <div class="hero-side"><p id="hero-sky" class="hero-sky"></p><a id="hero-cam" class="hero-cam" target="_blank" rel="noopener" hidden>מצלמה חיה</a></div>
-        </div>
-        <div id="hero-nums" class="hero-nums"></div>
+    <section id="nowcard" class="card nowcard"></section>
+
+    <div class="days-head">
+      <h2>תחזית</h2>
+      <div class="seg" role="group" aria-label="צפיפות השעות בתחזית">
+        <button type="button" class="segbtn" id="step-3" aria-pressed="true">כל 3 שעות</button>
+        <button type="button" class="segbtn" id="step-1" aria-pressed="false">כל שעה</button>
       </div>
+    </div>
+    <p id="windkey" class="windkey"></p>
+    <section id="days" class="days"></section>
+    <p class="muted hint">נגיעה ביום פותחת או סוגרת את השעות שלו. רוח ומשב בקשרים, גל בסנטימטרים (חצי מגובה המודל), פריוד בשניות. גל באפור מתרחק מהחוף.</p>
+
+    <h2 class="more-title">גרפים, מפת רוח ומצפן</h2>
+
+    <section class="card stage" aria-label="בחירת השעה שמוצגת למטה">
+      <p id="sel-when" class="selwhen"></p>
       <div class="scrub">
         <div class="scrub-track">
           <canvas id="scrub-strip" aria-hidden="true"></canvas>
@@ -430,6 +455,28 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
           <button id="btn-now" class="btn small" type="button">עכשיו</button>
         </div>
       </div>
+      <p class="tablenote">הפס בוחר את השעה שמוצגת בגרפים, במצפן ובמפת הרוח. העמודות הכתומות הן הרוח, והקו הכחול הוא גובה הגל.</p>
+    </section>
+
+    <section class="card" id="trend">
+      <div class="trend-head">
+        <h2 id="trend-title">הימים הקרובים</h2>
+      </div>
+      <div id="readout" class="readout"></div>
+      <p class="chart-title">גובה גל (ס״מ)</p>
+      <div id="chart-wave" class="chart" tabindex="0" role="img" aria-label="גרף גובה גל לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
+      <p class="chart-title">רוח (קשר)</p>
+      <div id="chart-wind" class="chart" tabindex="0" role="img" aria-label="גרף רוח ומשבים לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
+      <div class="legend">
+        <span><i class="key wind"></i>רוח ממוצעת</span>
+        <span><i class="key band"></i>עד המשבים</span>
+        <span><i class="key veil"></i>מיום 8: מגמה בלבד</span>
+      </div>
+    </section>
+
+    <section class="card" id="daygraph-card">
+      <h2 id="daygraph-title">גרף יומי</h2>
+      <div id="daygraph"></div>
     </section>
 
     <section class="card" id="compass-card">
@@ -466,33 +513,6 @@ dialog::backdrop{background:rgba(5,15,22,.55)}
     </section>
 
     <section id="now" class="card"></section>
-
-    <section class="card" id="trend">
-      <div class="trend-head">
-        <h2 id="trend-title">הימים הקרובים</h2>
-      </div>
-      <div id="readout" class="readout"></div>
-      <p class="chart-title">גובה גל (ס״מ)</p>
-      <div id="chart-wave" class="chart" tabindex="0" role="img" aria-label="גרף גובה גל לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
-      <p class="chart-title">רוח (קשר)</p>
-      <div id="chart-wind" class="chart" tabindex="0" role="img" aria-label="גרף רוח ומשבים לאורך הימים הקרובים. הנתונים המלאים ברשימת הימים שמתחת."></div>
-      <div class="legend">
-        <span><i class="key wind"></i>רוח ממוצעת</span>
-        <span><i class="key band"></i>עד המשבים</span>
-        <span><i class="key veil"></i>מיום 8: מגמה בלבד</span>
-      </div>
-    </section>
-
-    <div class="days-head">
-      <h2>יום אחר יום, שעה אחר שעה</h2>
-      <div class="seg" role="group" aria-label="צפיפות השעות בפירוט">
-        <button type="button" class="segbtn" id="step-1" aria-pressed="true">כל שעה</button>
-        <button type="button" class="segbtn" id="step-3" aria-pressed="false">כל 3 שעות</button>
-      </div>
-    </div>
-    <p class="muted hint">נגיעה ביום פותחת או סוגרת את התחזית השעתית שלו.</p>
-    <section id="days" class="days"></section>
-
   </main>
 
   <footer>
@@ -670,7 +690,7 @@ if (!ACTS.some(a => a[0] === sport)) sport = 'surf';
 let selKey = null;                       // the hour on show, as a time string; null follows "now"
 const openDays = new Set();            // days whose hourly table is open
 let autoOpen = true;                   // open the first useful day once per beach
-let step = LS.get('step', 1) === 3 ? 3 : 1;   // hourly rows, or every 3 hours
+let step = LS.get('step3', 3) === 1 ? 1 : 3;   // hourly rows, or every 3 hours
 let cspBlocked = false, embedded = false;
 try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
 document.addEventListener('securitypolicyviolation', e => {
@@ -1222,13 +1242,7 @@ function dayBody(day){
   if (day.temp) sunline.append(el('span', null, 'טמפרטורה ', num(range(day.temp[0], day.temp[1], r0) + '°')));
   if (day.rain >= 0.1) sunline.append(el('span', null, 'גשם ', num(f1(day.rain)), ' מ״מ'));
   body.append(sunline);
-  const hasWave = day.idx.some(i => d.wave[i] != null);
-  const read = el('div', {class:'readout dayread'});
-  const cw = hasWave ? el('div', {class:'chart'}) : null, cv = el('div', {class:'chart'});
-  body.append(el('div', {class:'daycharts'}, read,
-    hasWave ? el('p', {class:'chart-title', text:'גלים לאורך היום (ס״מ)'}) : null, cw,
-    el('p', {class:'chart-title', text:'רוח ומשבים לאורך היום (קשר)'}), cv));
-  body.drawCharts = () => drawDayCharts(day, read, cw, cv);     // drawn once the day is on the page and has a width
+  body.drawCharts = () => {};                        // the day charts moved to the lower part of the page
   const tbl = el('table', {class:'hours'});
   tbl.append(el('thead', null, el('tr', null,
     ['שעה', 'שמיים', 'רוח', 'משב', 'כיוון', 'גל', 'פריוד', 'גשם', 'טמפ׳'].map(t => el('th', {scope:'col', text:t})))));
@@ -1239,12 +1253,13 @@ function dayBody(day){
   for (const i of day.idx){
     const hr = +d.time[i].slice(11, 13);
     if (hr % step) continue;
+    if (day.di === 0 && i + step <= cur.ni) continue;      // today starts at the current slot
     const wd = d.wdir[i], vd = d.wavedir[i];
     const isNow = cur.ni >= i && cur.ni < i + step && day.di === 0;
     tb.append(el('tr', {class:(hr < riseH || hr > setH ? 'night' : '') + (isNow ? ' nowrow' : '')},
       el('td', null, num(d.time[i].slice(11, 16))),
       el('td', null, wxKind(d, i) ? wxIcon(wxKind(d, i)) : '—'),
-      el('td', null, d.wind[i] != null ? el('span', {class:'cellchip', style:tint('wind', d.wind[i], 30)}, num(r0(d.wind[i]))) : '—'),
+      el('td', null, d.wind[i] != null ? el('span', {class:'cellchip wl' + windLevel(d.wind[i])}, num(r0(d.wind[i]))) : '—'),
       el('td', null, d.gust[i] != null ? num(r0(d.gust[i])) : '—'),
       el('td', null, wd != null ? W8T[idx8(wd)] : '—'),
       el('td', null, d.wave[i] != null ? el('span', vd != null && shore(vd, beach.face) === 'off' ? {class:'cellchip away'} : {class:'cellchip', style:tint('wave', d.wave[i], 2.5)}, num(cm(d.wave[i])), ' ', vd != null ? arrow(vd, 'מ' + C8[idx8(vd)]) : null) : '—'),
@@ -1254,7 +1269,6 @@ function dayBody(day){
   }
   tbl.append(tb);
   body.append(el('div', {class:'scroll-x'}, tbl));
-  body.append(el('p', {class:'tablenote', text:'רוח ומשב בקשרים, גל בסנטימטרים (חצי מגובה המודל), פריוד בשניות. צבע חזק יותר מסמן רוח חזקה יותר או גל גבוה יותר, וגל באפור מתרחק מהחוף.'}));
   if (day.far) body.append(el('p', {class:'tablenote', text:'מיום 8 ואילך המודלים גסים יותר, ולכן הערכים השעתיים כאן הם מגמה בלבד.'}));
   return body;
 }
@@ -1263,8 +1277,7 @@ function renderDays(){
   box.textContent = '';
   if (autoOpen){
     autoOpen = false;
-    const firstDay = cur.days.find(x => !x.past);
-    if (firstDay && !openDays.size) openDays.add(firstDay.key);
+    if (!openDays.size) for (const x of cur.days.slice(0, 2)) openDays.add(x.key);      // today and tomorrow are open: the forecast is the first thing on the page
   }
   for (const day of cur.days){
     const wd = weekdayOf(day.key);
@@ -1282,7 +1295,7 @@ function renderDays(){
         el('span', {class:'s'}, day.swell != null ? el('span', {class:'nb'}, 'סוול ', num(cm(day.swell)), ' ס״מ') : null)]
         : el('span', {class:'v', text:'—'})));
     metrics.append(el('div', {class:'metric'}, el('span', {class:'k', text:'רוח'}),
-      day.wind ? [el('span', {class:'v'}, num(range(day.wind[0], day.wind[1], r0)), el('small', {text:'קשר'})),
+      day.wind ? [el('span', {class:'v'}, el('span', {class:'cellchip wl' + windLevel(day.wind[1])}, num(range(day.wind[0], day.wind[1], r0))), el('small', {text:'קשר'})),
         el('span', {class:'s'}, day.wdir != null ? el('span', {class:'nb'}, arrow(day.wdir, 'רוח ' + W8[idx8(day.wdir)]), ' ' + W8[idx8(day.wdir)]) : null, day.gust ? el('span', {class:'nb'}, 'משבים עד ', num(r0(day.gust[1]))) : null)]
         : el('span', {class:'v', text:'—'})));
     const art = el('article', {class:'day' + (day.far ? ' far' : '') + (day.past ? ' past' : '')});
@@ -1411,7 +1424,7 @@ $('#btn-retry').addEventListener('click', () => load(active, true));
 $('#btn-demo').addEventListener('click', () => enterDemo('המספרים כאן מומצאים ואינם תחזית. לחזרה לנתוני אמת טען את הדף מחדש.'));
 
 function setStep(n){
-  step = n; LS.set('step', n);
+  step = n; LS.set('step3', n);
   $('#step-1').setAttribute('aria-pressed', String(n === 1));
   $('#step-3').setAttribute('aria-pressed', String(n === 3));
   if (cur) renderDays();
@@ -1601,7 +1614,8 @@ function selectIdx(i){
 function userPick(i, jump){
   setPlaying(false);
   selectIdx(i);
-  if (jump) $('#hero').scrollIntoView({block:'start', behavior: RM.matches ? 'auto' : 'smooth'});
+  const top = $('.stage');
+  if (jump && top) top.scrollIntoView({block:'start', behavior: RM.matches ? 'auto' : 'smooth'});
 }
 function syncCross(){ setCross(null); }
 // Scrubbing that is safe under a scrolling finger. On a phone, a touch that lands on the time track or
@@ -1704,7 +1718,9 @@ function sceneTarget(d, i, beach){
   };
 }
 const scene = (() => {
-  const cv = $('#scene'), c = cv.getContext('2d');
+  const cv = $('#scene');
+  if (!cv) return {resize(){}, set(){}};            // the picture of the sea is switched off
+  const c = cv.getContext('2d');
   const NUM = ['el', 'sunX', 'sunY', 'sunVis', 'cloud', 'rain', 'wave', 'per', 'wind', 'wx', 'wy', 'go'];
   const COL = ['top', 'mid', 'low', 'far', 'near', 'sand'];
   let W = 0, H = 0, dpr = 1, raf = 0, visible = true, last = 0, T = null, P = null;
@@ -1963,27 +1979,65 @@ function setPlaying(on){
     b.setAttribute('aria-label', playT ? 'עצור את הניגון' : 'נגן את התחזית שעה אחרי שעה');
   }
 }
-function renderHero(i){
-  const {beach, data:d} = cur;
-  $('#hero-beach').textContent = beach.name;
-  const when = $('#hero-when'); when.textContent = ''; when.append(el('span', null, whenNodes(i)));
-  const sky = $('#hero-sky'), kind = wxKind(d, i);
-  sky.textContent = '';
-  sky.hidden = !kind && d.temp[i] == null;
-  if (kind) sky.append(wxIcon(kind), WX_HE[kind]);
-  if (d.temp[i] != null) sky.append(kind ? ' · ' : '', num(r0(d.temp[i]) + '°'));
-  const camA = $('#hero-cam');
-  camA.hidden = !beach.cam;
-  if (beach.cam){ camA.href = beach.cam[0]; camA.title = (beach.cam[2] ? 'המצלמה הקרובה ביותר: ' + beach.cam[2] + ', ' : '') + 'באתר ' + beach.cam[1]; }
-  const box = $('#hero-nums'); box.textContent = '';
-  const wdir = d.wdir[i], hs = d.wave[i], wd = d.wavedir[i];
-  box.append(el('div', {class:'hn wind'},
-    el('div', {class:'v'}, d.wind[i] != null ? [num(r0(d.wind[i])), el('small', {text:'קשר'})] : '—'),
-    el('div', {class:'s', text: wdir != null ? 'רוח ' + W8[idx8(wdir)] : 'רוח'})));
+function renderHero(i){                              // which hour the lower part of the page shows
+  const w = $('#sel-when');
+  if (!w) return;
+  w.textContent = '';
+  w.append('מוצג כאן למטה: ', el('span', null, whenNodes(i)));
+}
+// Wind by colour, with the rider's own limits: green weak, orange medium, red strong.
+const WIND_WORD = ['רוח חלשה', 'רוח בינונית', 'רוח חזקה'];
+function windLevel(w){ const v = Math.round(w); return v < rules.color.orange ? 0 : v < rules.color.red ? 1 : 2; }
+function renderWindKey(){
+  const k = $('#windkey');
+  if (!k) return;
+  const o = rules.color.orange, r = rules.color.red;
+  k.textContent = '';
+  k.append(el('span', {text:'צבע הרוח:'}),
+    el('span', {class:'cellchip wl0'}, 'חלשה עד ', num(o - 1)),
+    el('span', {class:'cellchip wl1'}, 'בינונית ', num(o + '–' + (r - 1))),
+    el('span', {class:'cellchip wl2'}, 'חזקה מ-', num(r)),
+    el('span', {class:'muted', text:'קשר'}));
+}
+// What the forecast says for right now: wind and waves, nothing else.
+function renderNowCard(){
+  const box = $('#nowcard');
+  if (!box || !cur) return;
+  const {beach, data:d, ni:i} = cur, w = d.wind[i], wdir = d.wdir[i], hs = d.wave[i], wd = d.wavedir[i];
   const away = wd != null && shore(wd, beach.face) === 'off';
-  box.append(el('div', {class:'hn wave'},
-    el('div', {class:'v'}, hs != null ? [num(cm(hs)), el('small', {text:'ס״מ'})] : '—'),
-    el('div', {class:'s'}, hs == null ? 'אין נתוני גלים' : away ? 'גל שמתרחק מהחוף' : d.wper[i] != null ? ['גל, פריוד ', num(r0(d.wper[i])), ' שניות'] : 'גל')));
+  box.textContent = '';
+  box.append(el('div', {class:'now-head'},
+    el('div', null, el('h2', {text:'מצב עכשיו ב' + beach.name}), el('p', {class:'muted'}, 'לפי התחזית לשעה ', num(d.time[i].slice(11, 16)))),
+    beach.cam ? el('a', {class:'camlink', href:beach.cam[0], target:'_blank', rel:'noopener', title:(beach.cam[2] ? 'המצלמה הקרובה ביותר: ' + beach.cam[2] + ', ' : '') + 'באתר ' + beach.cam[1]}, camIcon(), 'מצלמה חיה') : null));
+  box.append(el('div', {class:'nowgrid'},
+    el('div', {class:'nowbox' + (w != null ? ' wl' + windLevel(w) : '')},
+      el('div', {class:'k', text:'רוח'}),
+      el('div', {class:'v'}, w != null ? [num(r0(w)), el('small', {text:'קשר'})] : '—'),
+      el('div', {class:'s'}, wdir != null ? [arrow(wdir, 'רוח ' + W8[idx8(wdir)]), ' ' + W8[idx8(wdir)]] : '', d.gust[i] != null ? [' · משבים ', num(r0(d.gust[i]))] : ''),
+      w != null ? el('div', {class:'s lvl', text:WIND_WORD[windLevel(w)]}) : null),
+    el('div', {class:'nowbox wave'},
+      el('div', {class:'k', text:'גלים'}),
+      el('div', {class:'v'}, hs != null ? [num(cm(hs)), el('small', {text:'ס״מ'})] : '—'),
+      el('div', {class:'s'}, hs == null ? 'אין נתוני גלים' : [d.wper[i] != null ? ['פריוד ', num(r0(d.wper[i])), ' שניות'] : null]),
+      hs != null && (away || wd != null) ? el('div', {class:'s'}, away ? 'מתרחק מהחוף' : [arrow(wd, 'מ' + C8[idx8(wd)]), ' מ' + C8[idx8(wd)]]) : null)));
+}
+// The day charts live below now: one day at a time, the day of the chosen hour.
+let dgKey = '';
+function renderDayGraph(){
+  const box = $('#daygraph');
+  if (!box || !cur) return;
+  const day = dayOfIdx(curI()), key = day.key + '/' + cur.beach.id + '/' + cur.data.t + '/' + box.clientWidth;
+  if (key === dgKey) return;
+  dgKey = key;
+  const d = cur.data, wd = weekdayOf(day.key), hasWave = day.idx.some(k => d.wave[k] != null);
+  const t = $('#daygraph-title'); t.textContent = '';
+  t.append('הגרף של ' + (day.di === 0 ? 'היום' : day.di === 1 ? 'מחר' : (wd === 6 ? 'שבת ' : 'יום ' + WEEK[wd] + ' ')), day.di > 1 ? num(dm(day.key)) : '');
+  const read = el('div', {class:'readout dayread'}), cw = hasWave ? el('div', {class:'chart'}) : null, cv = el('div', {class:'chart'});
+  box.textContent = '';
+  box.append(el('div', {class:'daycharts'}, read,
+    hasWave ? el('p', {class:'chart-title', text:'גלים לאורך היום (ס״מ)'}) : null, cw,
+    el('p', {class:'chart-title', text:'רוח ומשבים לאורך היום (קשר)'}), cv));
+  drawDayCharts(day, read, cw, cv);
 }
 function stripX(i, W){ const n = cur.data.time.length, tw = 14; return tw / 2 + (W - tw) * i / Math.max(1, n - 1); }
 // The time track doubles as a mini chart: a bar per hour, as tall and as strong as that hour's score.
@@ -2340,7 +2394,7 @@ function renderSel(){
     b.firstChild.textContent = r ? r.score : '—';
     b.setAttribute('aria-label', SPORT_HE[b.dataset.sport] + ': ' + (r ? VERDICT[levelOf(r.score)] + ', ציון ' + r.score : 'אין ציון'));
   }
-  renderVerdict(i); renderCompass(i); renderRank(); renderNow(); markHeat(i);
+  renderVerdict(i); renderCompass(i); renderRank(); renderNow(); markHeat(i); renderDayGraph();
   renderModels(i); windmap.setTime(d.time[i], i);
   crossIdx = null;
   for (const c of charts) c.cross(selKey ? i : null);
@@ -2350,7 +2404,7 @@ function renderStage(){
   scene.resize();
   const sc = $('#scrub');
   sc.max = cur.data.time.length - 1;
-  drawStrip(); renderWindows(); renderHeat(); renderSwell(); renderRules(); windmap.layout(); renderSel(); renderMap();
+  renderNowCard(); renderWindKey(); drawStrip(); renderWindows(); renderHeat(); renderSwell(); renderRules(); windmap.layout(); renderSel(); renderMap();
   clearTimeout(xmT); xmT = setTimeout(() => loadModels(active), 900);
   clearTimeout(preT);
   preT = setTimeout(preloadOthers, 350);
@@ -2410,14 +2464,16 @@ const RULE_DEF = {
   sup:{windMax:8, waveMax:20},
   kite:{windMin:10, windMax:30, waveMax:60},
   windsurf:{windMin:8, windMax:35, waveMax:60},
-  swell:{min:60}
+  swell:{min:60},
+  color:{orange:8, red:16}
 };
 const WIND_SPORT = [['windMin', 'רוח מינימלית', 'קשר'], ['windMax', 'רוח מקסימלית', 'קשר'], ['waveMax', 'גל מקסימלי', 'ס״מ']];
 const RULE_UI = [
   ['surf', 'גלישת גלים', [['waveMin', 'גל מינימלי', 'ס״מ'], ['waveMax', 'גל מקסימלי', 'ס״מ'], ['perMin', 'פריוד מינימלי', 'שניות'], ['windMax', 'רוח מקסימלית', 'קשר'], ['windMaxOff', 'רוח מקסימלית כשהיא אוף-שור', 'קשר']]],
   ['sup', 'סאפ', [['windMax', 'רוח מקסימלית', 'קשר'], ['waveMax', 'גל מקסימלי', 'ס״מ']]],
   ['kite', 'קייט', WIND_SPORT],
-  ['windsurf', 'גלישת רוח', WIND_SPORT]
+  ['windsurf', 'גלישת רוח', WIND_SPORT],
+  ['color', 'צבע הרוח', [['orange', 'כתום מרוח של', 'קשר'], ['red', 'אדום מרוח של', 'קשר']]]
 ];
 function cleanRules(src){
   const out = {};
@@ -2435,6 +2491,7 @@ function rulesProblem(r){
   if (r.surf.waveMin >= r.surf.waveMax) return 'בגלישת גלים הגל המינימלי צריך להיות קטן מהמקסימלי.';
   if (r.kite.windMin >= r.kite.windMax) return 'בקייט הרוח המינימלית צריכה להיות קטנה מהמקסימלית.';
   if (r.windsurf.windMin >= r.windsurf.windMax) return 'בגלישת רוח הרוח המינימלית צריכה להיות קטנה מהמקסימלית.';
+  if (r.color.orange >= r.color.red) return 'בצבע הרוח הסף של הכתום צריך להיות קטן מהסף של האדום.';
   return null;
 }
 function openRules(){
@@ -2466,6 +2523,7 @@ function renderRules(){
   li('קייט: רוח ', num(R.kite.windMin + '–' + R.kite.windMax), ' קשר וגל עד ', num(R.kite.waveMax), ' ס״מ');
   li('גלישת רוח: רוח ', num(R.windsurf.windMin + '–' + R.windsurf.windMax), ' קשר וגל עד ', num(R.windsurf.waveMax), ' ס״מ');
   li('רוח אוף-שור בקייט ובגלישת רוח מסומנת במשולש אזהרה');
+  li('צבע הרוח: ירוק עד ', num(R.color.orange - 1), ' קשר, כתום ', num(R.color.orange + '–' + (R.color.red - 1)), ', אדום מ-', num(R.color.red));
 }
 function initRules(){
   $('#btn-rules2').addEventListener('click', openRules);
